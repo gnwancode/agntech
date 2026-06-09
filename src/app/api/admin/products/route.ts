@@ -12,8 +12,13 @@ export async function GET() {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const products = await getAllProducts();
-  return NextResponse.json({ products });
+  try {
+    const products = await getAllProducts();
+    return NextResponse.json({ products });
+  } catch (e) {
+    console.error("Failed to fetch products:", e);
+    return NextResponse.json({ error: "Database not configured" }, { status: 503 });
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -25,10 +30,7 @@ export async function POST(request: NextRequest) {
   const { name, price, description, imageUrl, downloadUrl, category, isFree } = body;
 
   if (!name || price === undefined) {
-    return NextResponse.json(
-      { error: "Name and price are required" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Name and price are required" }, { status: 400 });
   }
 
   const slug = name
@@ -52,10 +54,7 @@ export async function POST(request: NextRequest) {
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed to create product";
     if (msg.includes("duplicate")) {
-      return NextResponse.json(
-        { error: "Product with this name already exists" },
-        { status: 409 }
-      );
+      return NextResponse.json({ error: "Product with this name already exists" }, { status: 409 });
     }
     return NextResponse.json({ error: msg }, { status: 500 });
   }

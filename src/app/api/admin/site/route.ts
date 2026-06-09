@@ -6,8 +6,13 @@ export async function GET() {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const site = await getSiteConfig();
-  return NextResponse.json({ site });
+  try {
+    const site = await getSiteConfig();
+    return NextResponse.json({ site });
+  } catch (e) {
+    console.error("Failed to fetch site config:", e);
+    return NextResponse.json({ error: "Database not configured" }, { status: 503 });
+  }
 }
 
 export async function PUT(request: NextRequest) {

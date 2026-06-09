@@ -6,6 +6,11 @@ export async function GET() {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const transactions = await getAllTransactions();
-  return NextResponse.json({ transactions });
+  try {
+    const transactions = await getAllTransactions();
+    return NextResponse.json({ transactions });
+  } catch (e) {
+    console.error("Failed to fetch transactions:", e);
+    return NextResponse.json({ transactions: [] });
+  }
 }
