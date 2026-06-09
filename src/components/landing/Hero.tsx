@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { SiteConfig } from "@/types";
 import Button from "@/components/ui/Button";
 
@@ -14,8 +17,9 @@ interface HeroProps {
 }
 
 export default function Hero({ site }: HeroProps) {
+  const [imgError, setImgError] = useState(false);
   const hasBanner = !!site.bannerImageUrl;
-  const hasProfile = !!site.profileImageUrl;
+  const hasProfile = !!site.profileImageUrl && !imgError;
   const initials = site.displayName
     .split(" ")
     .map((w) => w[0])
@@ -43,19 +47,13 @@ export default function Hero({ site }: HeroProps) {
                 src={site.profileImageUrl}
                 alt={site.displayName}
                 className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover"
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  target.style.display = "none";
-                  const fallback = target.nextElementSibling as HTMLElement;
-                  if (fallback) fallback.style.display = "flex";
-                }}
+                onError={() => setImgError(true)}
               />
-            ) : null}
-            <div
-              className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full img-placeholder text-3xl ${hasProfile ? "hidden" : ""}`}
-            >
-              {initials}
-            </div>
+            ) : (
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full img-placeholder text-3xl">
+                {initials}
+              </div>
+            )}
           </div>
 
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight">
