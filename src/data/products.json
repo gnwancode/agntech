@@ -1,0 +1,74 @@
+[
+  {
+    "id": "beliin-kopi-ya",
+    "slug": "beliin-kopi-ya",
+    "name": "Beliin Kopi Ya",
+    "price": 5000,
+    "description": "Support kreator biar tetap semangat bikin tools keren. Beliin kopi virtual buat agntech!",
+    "imageUrl": "https://cdn.lynkid.my.id/support/26-03-2026/1774539772840_4354215.webp",
+    "downloadUrl": "",
+    "category": "support",
+    "isFree": false,
+    "isActive": true
+  },
+  {
+    "id": "seeker-strike-v2",
+    "slug": "seeker-strike-v2",
+    "name": "Seeker Strike V2",
+    "price": 10000,
+    "description": "Advanced OSINT reconnaissance tool untuk mencari informasi dari berbagai sumber terbuka. Cocok untuk security researcher dan bug bounty hunter.",
+    "imageUrl": "https://cdn.lynkid.my.id/products/07-06-2026/1780769818883_7981446.webp",
+    "downloadUrl": "",
+    "category": "tool",
+    "isFree": false,
+    "isActive": true
+  },
+  {
+    "id": "newclaw-ai-agent",
+    "slug": "newclaw-ai-agent",
+    "name": "NewClaw 2.0 AI Agent",
+    "price": 3000,
+    "description": "AI agent cerdas untuk otomatisasi task programming, debugging, dan code generation. Support multiple LLM backend.",
+    "imageUrl": "https://cdn.lynkid.my.id/products/31-03-2026/1774926363434_4295062.webp",
+    "downloadUrl": "",
+    "category": "ai",
+    "isFree": false,
+    "isActive": true
+  },
+  {
+    "id": "deepseek-wrapper",
+    "slug": "deepseek-wrapper",
+    "name": "Deepseek Wrapper & ChatBot",
+    "price": 3000,
+    "description": "Wrapper API Deepseek dengan UI chatbot siap pakai. Support streaming response, history chat, dan multiple conversation.",
+    "imageUrl": "https://cdn.lynkid.my.id/products/23-03-2026/1774273761070_7518505.webp",
+    "downloadUrl": "",
+    "category": "ai",
+    "isFree": false,
+    "isActive": true
+  },
+  {
+    "id": "vibecoding-nolimit",
+    "slug": "vibecoding-nolimit",
+    "name": "VibeCoding NoLimit",
+    "price": 0,
+    "description": "Ebook dan resource guide untuk vibe coding - cara build aplikasi full-stack dengan bantuan AI tanpa batasan. Free download!",
+    "imageUrl": "https://cdn.lynkid.my.id/products/10-04-2026/1775833876555_9346788.webp",
+    "downloadUrl": "",
+    "category": "resource",
+    "isFree": true,
+    "isActive": true
+  },
+  {
+    "id": "autotrading-demo",
+    "slug": "autotrading-demo",
+    "name": "AutoTrading Demo",
+    "price": 0,
+    "description": "Demo bot trading otomatis dengan strategi grid dan DCA. Pelajari cara kerja algo trading sebelum deploy ke real market.",
+    "imageUrl": "https://cdn.lynkid.my.id/products/04-04-2026/1775320042536_6448940.webp",
+    "downloadUrl": "",
+    "category": "tool",
+    "isFree": true,
+    "isActive": true
+  }
+]

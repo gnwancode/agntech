@@ -1,0 +1,13 @@
+{
+  "username": "@agntech",
+  "displayName": "agntech",
+  "bio": "Tech Enthusiast \uD83D\uDC68\u200D\uD83D\uDCBB - Building digital tools for the community. AI agents, OSINT, trading bots, and more.",
+  "profileImageUrl": "https://cdn.lynkid.my.id/profile/22-06-2025/1750598537612_3006747.webp",
+  "bannerImageUrl": "https://cdn.lynkid.my.id/banner/11-04-2026/file_1775870919953_9957321.webp",
+  "socialLinks": [
+    { "platform": "tiktok", "label": "TikTok", "url": "https://tiktok.com/@adityagnwann" },
+    { "platform": "telegram", "label": "Telegram", "url": "https://t.me/vibecodinglessugar" },
+    { "platform": "youtube", "label": "YouTube", "url": "https://youtube.com/@agn_tech" },
+    { "platform": "website", "label": "Website", "url": "https://adityagunawan-porto.vercel.app" }
+  ]
+}
