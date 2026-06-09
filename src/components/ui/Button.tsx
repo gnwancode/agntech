@@ -15,7 +15,7 @@ const variants = {
   primary: "bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)]",
   secondary: "bg-[var(--color-secondary)] text-white hover:bg-[var(--color-secondary-hover)]",
   danger: "bg-[var(--color-danger)] text-white hover:bg-red-700",
-  outline: "bg-white hover:bg-[var(--color-primary)]",
+  outline: "bg-[var(--color-card)] hover:bg-[var(--color-primary)]",
 };
 
 const sizes = {

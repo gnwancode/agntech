@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Script from "next/script";
 import Input from "@/components/ui/Input";
@@ -30,33 +30,40 @@ export default function CheckoutPage() {
   const [product, setProduct] = useState<CheckoutProduct | null>(null);
   const [productLoading, setProductLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchProduct = async () => {
-      try {
-        const res = await fetch(`/api/products/${slug}`);
-        if (!res.ok) {
-          setError("Product not found");
-          setProductLoading(false);
+  const fetchProduct = async () => {
+    try {
+      const res = await fetch(`/api/products/${slug}`);
+      if (!res.ok) {
+        if (res.status === 404) {
+          setError("Produk tidak ditemukan. Cek kembali URL produk.");
+        } else if (res.status === 503) {
+          setError("Server sedang maintenance. Coba lagi dalam beberapa menit.");
+        } else {
+          setError("Gagal memuat produk. Periksa koneksi internet kamu.");
+        }
+        setProductLoading(false);
+        return;
+      }
+      const data = await res.json();
+      if (data.product) {
+        if (data.product.isFree) {
+          router.push("/");
           return;
         }
-        const data = await res.json();
-        if (data.product) {
-          if (data.product.isFree) {
-            router.push("/");
-            return;
-          }
-          setProduct(data.product);
-        } else {
-          setError("Product not found");
-        }
-      } catch {
-        setError("Failed to load product");
-      } finally {
-        setProductLoading(false);
+        setProduct(data.product);
+      } else {
+        setError("Produk tidak ditemukan.");
       }
-    };
+    } catch {
+      setError("Gagal terhubung ke server. Periksa koneksi internet kamu.");
+    } finally {
+      setProductLoading(false);
+    }
+  };
+
+  useState(() => {
     fetchProduct();
-  }, [slug, router]);
+  });
 
   const formatPrice = (price: number) => {
     return `IDR ${price.toLocaleString("id-ID")}`;
@@ -235,7 +242,7 @@ export default function CheckoutPage() {
                 </Button>
               </form>
 
-              <div className="mt-6 flex items-center justify-center gap-2 text-xs text-[var(--color-text)]/40">
+              <div className="mt-6 flex items-center justify-center gap-2 text-xs text-[var(--color-text-muted)]">
                 <span>🔒</span>
                 <span>Pembayaran aman via Midtrans</span>
               </div>

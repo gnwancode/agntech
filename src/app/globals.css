@@ -9,19 +9,36 @@
   --color-warning: #D97706;
   --color-danger: #DC2626;
   --color-surface: #FBFBF9;
+  --color-card: #FFFFFF;
   --color-text: #1C293C;
+  --color-text-muted: #1C293C99;
   --color-border: #000000;
+  --color-shadow: #000000;
+  --color-gray: #F3F4F6;
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --shadow-neo: 4px 4px 0px #000000;
-  --shadow-neo-hover: 6px 6px 0px #000000;
-  --shadow-neo-active: 2px 2px 0px #000000;
+  --shadow-neo: 4px 4px 0px var(--color-shadow);
+  --shadow-neo-hover: 6px 6px 0px var(--color-shadow);
+  --shadow-neo-active: 2px 2px 0px var(--color-shadow);
+}
+
+[data-theme="dark"] {
+  --color-surface: #1a1a2e;
+  --color-card: #252540;
+  --color-text: #F0F0F0;
+  --color-text-muted: #F0F0F099;
+  --color-border: #444466;
+  --color-shadow: #FFFFFF;
+  --color-secondary: #7B6BFF;
+  --color-secondary-hover: #9B8FFF;
+  --color-gray: #2a2a3e;
 }
 
 body {
   background-color: var(--color-surface);
   color: var(--color-text);
   font-family: var(--font-sans);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .neo-border {
@@ -61,13 +78,15 @@ body {
 .neo-card {
   border: 3px solid var(--color-border);
   box-shadow: var(--shadow-neo);
-  background-color: white;
+  background-color: var(--color-card);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .neo-input {
   border: 3px solid var(--color-border);
-  box-shadow: 3px 3px 0px #000000;
-  background-color: white;
+  box-shadow: 3px 3px 0px var(--color-shadow);
+  background-color: var(--color-card);
+  color: var(--color-text);
   padding: 0.75rem 1rem;
   font-family: var(--font-sans);
   font-size: 15px;
@@ -76,14 +95,38 @@ body {
 }
 
 .neo-input:focus {
-  box-shadow: 4px 4px 0px #000000;
+  box-shadow: 4px 4px 0px var(--color-shadow);
   transform: translate(-1px, -1px);
 }
 
 .neo-badge {
   border: 2px solid var(--color-border);
-  box-shadow: 2px 2px 0px #000000;
+  box-shadow: 2px 2px 0px var(--color-shadow);
   font-weight: 700;
   font-size: 13px;
   text-transform: uppercase;
+}
+
+.img-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-primary);
+  color: var(--color-text);
+  font-weight: 900;
+  font-size: 1.5rem;
+  text-transform: uppercase;
+}
+
+details summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+details summary::-webkit-details-marker {
+  display: none;
+}
+
+details[open] summary .faq-icon {
+  transform: rotate(45deg);
 }

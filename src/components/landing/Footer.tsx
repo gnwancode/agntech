@@ -8,7 +8,7 @@ export default function Footer({ site }: FooterProps) {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-t-3 border-black bg-[var(--color-text)] text-white">
+    <footer className="border-t-3 border-[var(--color-border)] bg-[var(--color-text)] text-white transition-colors">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
         <div className="flex flex-col md:flex-row justify-between items-center gap-8">
           <div>
@@ -28,6 +28,7 @@ export default function Footer({ site }: FooterProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-white/60 hover:text-[var(--color-primary)] transition-colors font-bold text-sm"
+                aria-label={`Visit ${link.label}`}
               >
                 {link.label}
               </a>
@@ -39,10 +40,9 @@ export default function Footer({ site }: FooterProps) {
           <p className="text-sm text-white/40">
             &copy; {currentYear} {site.displayName}. All rights reserved.
           </p>
-          <div className="flex items-center gap-2 text-sm text-white/40">
-            <span>Powered by</span>
-            <span className="text-white/60">agntech</span>
-          </div>
+          <p className="text-sm text-white/40">
+            Built with ❤️ in Indonesia
+          </p>
         </div>
       </div>
     </footer>

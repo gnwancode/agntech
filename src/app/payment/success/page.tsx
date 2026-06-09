@@ -32,6 +32,25 @@ function SuccessContent() {
     }
   }, [orderId, statusParam]);
 
+  if (!orderId) {
+    return (
+      <div className="min-h-screen bg-[var(--color-surface)] flex items-center justify-center p-4">
+        <Card className="text-center max-w-md w-full">
+          <div className="text-6xl mb-4">🤔</div>
+          <h1 className="text-3xl font-black">Tidak Ada Transaksi</h1>
+          <p className="mt-4 text-[var(--color-text-muted)]">
+            Kamu belum melakukan transaksi. Yuk lihat produk kami!
+          </p>
+          <div className="mt-8">
+            <Button href="/" variant="primary" className="w-full">
+              Lihat Produk
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[var(--color-surface)] flex items-center justify-center p-4">
       <Card className="text-center max-w-md w-full">
@@ -48,35 +67,38 @@ function SuccessContent() {
             <h1 className="text-3xl font-black">
               {statusParam === "pending" ? "Pembayaran Tertunda" : "Pembayaran Sukses!"}
             </h1>
-            <p className="mt-4 text-[var(--color-text)]/60">
+            <p className="mt-4 text-[var(--color-text-muted)]">
               {statusParam === "pending"
                 ? "Pembayaran kamu sedang diproses. Kami akan mengirimkan notifikasi jika sudah selesai."
                 : "Terima kasih sudah membeli. Produk kamu siap di-download."}
             </p>
 
-            {orderId && (
-              <div className="neo-card bg-gray-50 p-4 mt-6 text-left">
-                <p className="text-xs font-bold uppercase tracking-wide text-[var(--color-text)]/40">
-                  Order ID
+            <div className="neo-card bg-[var(--color-gray)] p-4 mt-6 text-left">
+              <p className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">
+                Order ID
+              </p>
+              <p className="font-mono text-sm mt-1 break-all">{orderId}</p>
+              {status && !status.error && (
+                <p className="text-xs mt-2 font-bold text-[var(--color-success)]">
+                  Status: {String(status.transaction_status || "processing")}
                 </p>
-                <p className="font-mono text-sm mt-1 break-all">{orderId}</p>
-                {status && !status.error && (
-                  <p className="text-xs mt-2 font-bold text-[var(--color-success)]">
-                    Status: {String(status.transaction_status || "processing")}
-                  </p>
-                )}
-              </div>
-            )}
+              )}
+            </div>
 
             <div className="mt-8 flex flex-col gap-3">
               <Button href="/" variant="primary" className="w-full">
                 Kembali ke Home
               </Button>
-              <p className="text-xs text-[var(--color-text)]/40">
+              <p className="text-xs text-[var(--color-text-muted)]">
                 Ada masalah?{" "}
-                <Link href="/" className="text-[var(--color-secondary)] font-bold">
+                <a
+                  href="https://t.me/vibecodinglessugar"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[var(--color-secondary)] font-bold"
+                >
                   Hubungi kami
-                </Link>
+                </a>
               </p>
             </div>
           </>
