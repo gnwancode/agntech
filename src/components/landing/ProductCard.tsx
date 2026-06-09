@@ -75,7 +75,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         {product.isFree ? (
           <button
             onClick={handleFreeDownload}
-            className="neo-btn bg-white hover:bg-[var(--color-primary)] px-4 py-3 text-sm font-bold text-center w-full"
+            className="neo-btn bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-4 py-3 text-sm font-bold text-center w-full"
           >
             Download Gratis
           </button>
