@@ -40,9 +40,14 @@ export default function Footer({ site }: FooterProps) {
           <p className="text-sm text-white/40">
             &copy; {currentYear} {site.displayName}. All rights reserved.
           </p>
-          <p className="text-sm text-white/40">
-            Built with ❤️ in Indonesia
-          </p>
+          <div className="flex items-center gap-4">
+            <a href="/terms" className="text-sm text-white/40 hover:text-[var(--color-primary)] transition-colors font-bold">
+              Terms &amp; Conditions
+            </a>
+            <p className="text-sm text-white/40">
+              Built with ❤️ in Indonesia
+            </p>
+          </div>
         </div>
       </div>
     </footer>

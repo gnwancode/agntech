@@ -29,6 +29,7 @@ export default function CheckoutPage() {
   const [orderId, setOrderId] = useState("");
   const [product, setProduct] = useState<CheckoutProduct | null>(null);
   const [productLoading, setProductLoading] = useState(true);
+  const [agreedTnC, setAgreedTnC] = useState(false);
 
   const fetchProduct = async () => {
     try {
@@ -73,6 +74,10 @@ export default function CheckoutPage() {
     e.preventDefault();
     if (!name.trim() || !email.trim()) {
       setError("Please fill in all fields");
+      return;
+    }
+    if (!agreedTnC) {
+      setError("You must agree to the Terms & Conditions");
       return;
     }
     if (!product) return;
@@ -226,11 +231,26 @@ export default function CheckoutPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                 />
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={agreedTnC}
+                    onChange={(e) => setAgreedTnC(e.target.checked)}
+                    className="neo-border w-5 h-5 mt-0.5 accent-[var(--color-primary)]"
+                  />
+                  <span className="text-sm text-[var(--color-text-muted)]">
+                    Saya setuju dengan{" "}
+                    <a href="/terms" target="_blank" className="text-[var(--color-secondary)] font-bold underline">
+                      Terms &amp; Conditions
+                    </a>{" "}
+                    dan kebijakan refund.
+                  </span>
+                </label>
                 <Button
                   type="submit"
                   size="lg"
                   className="w-full"
-                  disabled={loading}
+                  disabled={loading || !agreedTnC}
                 >
                   {loading ? (
                     <span className="flex items-center justify-center gap-2">
