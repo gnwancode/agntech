@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { handleNotification } from "@/lib/midtrans";
 import { updateTransaction } from "@/lib/db";
 
+const SUCCESS_STATUSES = ["settlement"];
+const CAPTURE_STATUSES = ["capture"];
+const FAILURE_STATUSES = ["cancel", "deny", "expire", "refund", "partial_refund"];
+
 export async function POST(request: NextRequest) {
   try {
     const payload = await request.json();
@@ -13,15 +17,11 @@ export async function POST(request: NextRequest) {
 
     let status: "pending" | "success" | "failure" = "pending";
 
-    if (transactionStatus === "capture") {
-      status = fraudStatus === "accept" ? "success" : "pending";
-    } else if (transactionStatus === "settlement") {
+    if (SUCCESS_STATUSES.includes(transactionStatus)) {
       status = "success";
-    } else if (
-      transactionStatus === "cancel" ||
-      transactionStatus === "deny" ||
-      transactionStatus === "expire"
-    ) {
+    } else if (CAPTURE_STATUSES.includes(transactionStatus)) {
+      status = fraudStatus === "accept" ? "success" : "pending";
+    } else if (FAILURE_STATUSES.includes(transactionStatus)) {
       status = "failure";
     }
 
@@ -34,8 +34,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ received: true });
   } catch (error: unknown) {
+    console.error("Callback error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Notification error" },
+      { error: "Internal server error" },
       { status: 500 }
     );
   }

@@ -11,6 +11,6 @@ export async function GET() {
     return NextResponse.json({ transactions });
   } catch (e) {
     console.error("Failed to fetch transactions:", e);
-    return NextResponse.json({ transactions: [] });
+    return NextResponse.json({ error: "Database not configured" }, { status: 503 });
   }
 }

@@ -1,12 +1,12 @@
-import { supabase } from "./supabase";
+import { supabasePublic, supabaseAdmin } from "./supabase";
 import { Product, SiteConfig } from "@/types";
 
 // ============================================
-// PRODUCTS
+// PRODUCTS (public reads use anon key)
 // ============================================
 
 export async function getActiveProducts(): Promise<Product[]> {
-  const { data, error } = await supabase
+  const { data, error } = await supabasePublic
     .from("products")
     .select("*")
     .eq("is_active", true)
@@ -17,7 +17,7 @@ export async function getActiveProducts(): Promise<Product[]> {
 }
 
 export async function getAllProducts(): Promise<Product[]> {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from("products")
     .select("*")
     .order("created_at", { ascending: false });
@@ -26,24 +26,22 @@ export async function getAllProducts(): Promise<Product[]> {
   return (data || []).map(mapProduct);
 }
 
-export async function getProductBySlug(
-  slug: string
-): Promise<Product | null> {
-  const { data, error } = await supabase
+export async function getProductBySlug(slug: string): Promise<Product | null> {
+  const { data, error } = await supabasePublic
     .from("products")
     .select("*")
     .eq("slug", slug)
     .eq("is_active", true)
-    .single();
+    .maybeSingle();
 
-  if (error) return null;
+  if (error) throw error;
   return data ? mapProduct(data) : null;
 }
 
 export async function createProduct(
   product: Omit<Product, "id">
 ): Promise<Product> {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from("products")
     .insert({
       slug: product.slug,
@@ -77,7 +75,7 @@ export async function updateProduct(
   if (updates.isFree !== undefined) dbUpdates.is_free = updates.isFree;
   if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
 
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from("products")
     .update(dbUpdates)
     .eq("slug", slug)
@@ -89,18 +87,18 @@ export async function updateProduct(
 }
 
 export async function deleteProduct(slug: string): Promise<void> {
-  const { error } = await supabase.from("products").delete().eq("slug", slug);
+  const { error } = await supabaseAdmin.from("products").delete().eq("slug", slug);
   if (error) throw error;
 }
 
 // ============================================
-// TRANSACTIONS
+// TRANSACTIONS (admin-only, service role)
 // ============================================
 
 export async function createTransaction(
   tx: Record<string, unknown>
 ): Promise<void> {
-  const { error } = await supabase.from("transactions").insert({
+  const { error } = await supabaseAdmin.from("transactions").insert({
     order_id: tx.orderId,
     product_slug: tx.productSlug,
     customer_name: tx.customerName,
@@ -118,10 +116,11 @@ export async function updateTransaction(
   const dbUpdates: Record<string, unknown> = {};
   if (updates.status !== undefined) dbUpdates.status = updates.status;
   if (updates.paymentType !== undefined) dbUpdates.payment_type = updates.paymentType;
-  if (updates.transactionStatus !== undefined) dbUpdates.transaction_status = updates.transactionStatus;
+  if (updates.transactionStatus !== undefined)
+    dbUpdates.transaction_status = updates.transactionStatus;
   if (updates.fraudStatus !== undefined) dbUpdates.fraud_status = updates.fraudStatus;
 
-  const { error } = await supabase
+  const { error } = await supabaseAdmin
     .from("transactions")
     .update(dbUpdates)
     .eq("order_id", orderId);
@@ -131,23 +130,23 @@ export async function updateTransaction(
 export async function getTransactionByOrderId(
   orderId: string
 ): Promise<Record<string, unknown> | null> {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from("transactions")
     .select("*")
     .eq("order_id", orderId)
-    .single();
+    .maybeSingle();
 
-  if (error) return null;
-  return data as Record<string, unknown>;
+  if (error) throw error;
+  return data ? (data as Record<string, unknown>) : null;
 }
 
 export async function getAllTransactions(): Promise<Record<string, unknown>[]> {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from("transactions")
     .select("*")
     .order("created_at", { ascending: false });
 
-  if (error) return [];
+  if (error) throw error;
   return (data || []) as Record<string, unknown>[];
 }
 
@@ -156,13 +155,14 @@ export async function getAllTransactions(): Promise<Record<string, unknown>[]> {
 // ============================================
 
 export async function getSiteConfig(): Promise<SiteConfig> {
-  const { data, error } = await supabase
+  const { data, error } = await supabasePublic
     .from("site_config")
     .select("*")
     .eq("id", 1)
-    .single();
+    .maybeSingle();
 
   if (error) throw error;
+  if (!data) throw new Error("Site config not found");
   return mapSiteConfig(data);
 }
 
@@ -173,11 +173,13 @@ export async function updateSiteConfig(
   if (updates.username !== undefined) dbUpdates.username = updates.username;
   if (updates.displayName !== undefined) dbUpdates.display_name = updates.displayName;
   if (updates.bio !== undefined) dbUpdates.bio = updates.bio;
-  if (updates.profileImageUrl !== undefined) dbUpdates.profile_image_url = updates.profileImageUrl;
-  if (updates.bannerImageUrl !== undefined) dbUpdates.banner_image_url = updates.bannerImageUrl;
+  if (updates.profileImageUrl !== undefined)
+    dbUpdates.profile_image_url = updates.profileImageUrl;
+  if (updates.bannerImageUrl !== undefined)
+    dbUpdates.banner_image_url = updates.bannerImageUrl;
   if (updates.socialLinks !== undefined) dbUpdates.social_links = updates.socialLinks;
 
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from("site_config")
     .update(dbUpdates)
     .eq("id", 1)
@@ -189,7 +191,7 @@ export async function updateSiteConfig(
 }
 
 // ============================================
-// STORAGE
+// STORAGE (admin-only, service role)
 // ============================================
 
 export async function uploadFile(
@@ -198,7 +200,7 @@ export async function uploadFile(
   file: Buffer,
   contentType: string
 ): Promise<string> {
-  const { error } = await supabase.storage
+  const { error } = await supabaseAdmin.storage
     .from(bucket)
     .upload(filePath, file, {
       contentType,
@@ -207,7 +209,7 @@ export async function uploadFile(
 
   if (error) throw error;
 
-  const { data } = supabase.storage.from(bucket).getPublicUrl(filePath);
+  const { data } = supabaseAdmin.storage.from(bucket).getPublicUrl(filePath);
   return data.publicUrl;
 }
 
@@ -215,7 +217,7 @@ export async function deleteFile(
   bucket: string,
   filePath: string
 ): Promise<void> {
-  const { error } = await supabase.storage.from(bucket).remove([filePath]);
+  const { error } = await supabaseAdmin.storage.from(bucket).remove([filePath]);
   if (error) throw error;
 }
 

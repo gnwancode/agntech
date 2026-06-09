@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { SiteConfig } from "@/types";
 
 interface FooterProps {
@@ -42,9 +41,7 @@ export default function Footer({ site }: FooterProps) {
           </p>
           <div className="flex items-center gap-2 text-sm text-white/40">
             <span>Powered by</span>
-            <Link href="/admin" className="text-white/60 hover:text-[var(--color-primary)] transition-colors">
-              agntech
-            </Link>
+            <span className="text-white/60">agntech</span>
           </div>
         </div>
       </div>

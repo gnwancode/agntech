@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthenticated } from "@/lib/auth";
 import { uploadFile, deleteFile } from "@/lib/db";
 
+const ALLOWED_BUCKETS = ["product-images", "product-files"];
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
+
 export async function POST(request: NextRequest) {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -15,9 +18,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "No file provided" }, { status: 400 });
   }
 
-  if (!bucket || !["product-images", "product-files"].includes(bucket)) {
+  if (!bucket || !ALLOWED_BUCKETS.includes(bucket)) {
     return NextResponse.json(
-      { error: "Invalid bucket. Use 'product-images' or 'product-files'" },
+      { error: `Invalid bucket. Use ${ALLOWED_BUCKETS.join(" or ")}` },
+      { status: 400 }
+    );
+  }
+
+  if (file.size > MAX_FILE_SIZE) {
+    return NextResponse.json(
+      { error: `File too large. Maximum size is ${MAX_FILE_SIZE / 1024 / 1024}MB` },
       { status: 400 }
     );
   }
@@ -25,8 +35,9 @@ export async function POST(request: NextRequest) {
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
     const timestamp = Date.now();
-    const ext = file.name.split(".").pop() || "bin";
-    const filePath = `${timestamp}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+    const baseName = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "_");
+    const ext = file.name.split(".").pop()?.toLowerCase() || "bin";
+    const filePath = `${timestamp}-${baseName}.${ext}`;
 
     const publicUrl = await uploadFile(
       bucket,
@@ -37,6 +48,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ url: publicUrl, path: filePath });
   } catch (error: unknown) {
+    console.error("Upload error:", error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Upload failed" },
       { status: 500 }
@@ -56,6 +68,13 @@ export async function DELETE(request: NextRequest) {
   if (!bucket || !path) {
     return NextResponse.json(
       { error: "Missing bucket or path" },
+      { status: 400 }
+    );
+  }
+
+  if (!ALLOWED_BUCKETS.includes(bucket)) {
+    return NextResponse.json(
+      { error: `Invalid bucket. Use ${ALLOWED_BUCKETS.join(" or ")}` },
       { status: 400 }
     );
   }

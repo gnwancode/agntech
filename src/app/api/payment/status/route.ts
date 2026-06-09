@@ -13,6 +13,9 @@ export async function GET(request: NextRequest) {
     const status = await getTransactionStatus(orderId);
     return NextResponse.json(status);
   } catch {
-    return NextResponse.json({ transaction_status: "pending" });
+    return NextResponse.json(
+      { error: "Unable to verify payment status. Please check your email or contact support." },
+      { status: 502 }
+    );
   }
 }

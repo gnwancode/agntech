@@ -1,7 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSession, isAuthenticated, destroySession, verifyPassword } from "@/lib/auth";
+import { cookies } from "next/headers";
+
+const RATE_LIMIT_MAP = new Map<string, { count: number; resetAt: number }>();
+const MAX_ATTEMPTS = 5;
+const WINDOW_MS = 15 * 60 * 1000;
+
+function checkRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = RATE_LIMIT_MAP.get(ip);
+  if (!entry || now > entry.resetAt) {
+    RATE_LIMIT_MAP.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= MAX_ATTEMPTS) return false;
+  entry.count++;
+  return true;
+}
+
+function getClientIp(request: NextRequest): string {
+  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+}
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request);
+  if (!checkRateLimit(ip)) {
+    return NextResponse.json(
+      { error: "Too many attempts. Try again later." },
+      { status: 429 }
+    );
+  }
+
   const body = await request.json();
   const { password } = body;
 

@@ -13,9 +13,9 @@ import { Product, SiteConfig } from "@/types";
 const FALLBACK_SITE: SiteConfig = {
   username: "@agntech",
   displayName: "agntech",
-  bio: "Tech Enthusiast 👨‍💻 - Building digital tools for the community.",
-  profileImageUrl: "https://cdn.lynkid.my.id/profile/22-06-2025/1750598537612_3006747.webp",
-  bannerImageUrl: "https://cdn.lynkid.my.id/banner/11-04-2026/file_1775870919953_9957321.webp",
+  bio: "Tech Enthusiast \uD83D\uDC68\u200D\uD83D\uDCBB - Building digital tools for the community.",
+  profileImageUrl: "",
+  bannerImageUrl: "",
   socialLinks: [
     { platform: "tiktok", label: "TikTok", url: "https://tiktok.com/@adityagnwann" },
     { platform: "telegram", label: "Telegram", url: "https://t.me/vibecodinglessugar" },
@@ -29,9 +29,15 @@ export default async function Home() {
   let products: Product[] = [];
 
   try {
-    [site, products] = await Promise.all([getSiteConfig(), getActiveProducts()]);
+    site = await getSiteConfig();
   } catch (e) {
-    console.error("Failed to load from Supabase:", e);
+    console.error("Site config load failed:", e);
+  }
+
+  try {
+    products = await getActiveProducts();
+  } catch (e) {
+    console.error("Products load failed:", e);
   }
 
   return (

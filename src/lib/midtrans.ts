@@ -1,11 +1,19 @@
 import midtransClient from "midtrans-client";
 
 const isProduction = process.env.MIDTRANS_PRODUCTION === "true";
+const serverKey = process.env.MIDTRANS_SERVER_KEY;
+const clientKey = process.env.MIDTRANS_CLIENT_KEY;
+
+if (!serverKey || !clientKey) {
+  console.error(
+    "MIDTRANS_SERVER_KEY or MIDTRANS_CLIENT_KEY not set. Payment features will fail."
+  );
+}
 
 export const snap = new midtransClient.Snap({
   isProduction,
-  serverKey: process.env.MIDTRANS_SERVER_KEY || "SB-Mid-server-xxxx",
-  clientKey: process.env.MIDTRANS_CLIENT_KEY || "SB-Mid-client-xxxx",
+  serverKey: serverKey || "SB-Mid-server-undefined",
+  clientKey: clientKey || "SB-Mid-client-undefined",
 });
 
 export interface SnapParameter {
