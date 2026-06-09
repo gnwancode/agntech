@@ -14,7 +14,7 @@ export default function Products({ products }: ProductsProps) {
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight">
           Digital <span className="text-[var(--color-primary)]">Products</span>
         </h2>
-        <p className="mt-4 text-lg text-[var(--color-text)]/60 max-w-lg mx-auto">
+        <p className="mt-4 text-lg text-[var(--color-text-muted)] max-w-lg mx-auto">
           Tools dan resource buat tech enthusiast. Bayar sekali, pakai selamanya.
         </p>
       </div>

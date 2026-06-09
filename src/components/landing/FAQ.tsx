@@ -35,7 +35,7 @@ export default function FAQ() {
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight">
           FAQ
         </h2>
-        <p className="mt-4 text-lg text-[var(--color-text)]/60">
+        <p className="mt-4 text-lg text-[var(--color-text-muted)]">
           Pertanyaan yang sering ditanyain
         </p>
       </div>

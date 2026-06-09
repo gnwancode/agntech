@@ -12,6 +12,32 @@ import { Product, SiteConfig, SocialLink } from "@/types";
 
 type Tab = "products" | "site" | "transactions";
 
+function exportTransactionsCSV(transactions: Record<string, unknown>[]) {
+  const headers = ["Order ID", "Customer", "Email", "Product", "Amount (IDR)", "Status", "Payment Type", "Date"];
+  const rows = transactions.map((tx) => [
+    String(tx.order_id || ""),
+    String(tx.customer_name || ""),
+    String(tx.customer_email || ""),
+    String(tx.product_slug || ""),
+    String(tx.gross_amount || 0),
+    String(tx.status || ""),
+    String(tx.payment_type || ""),
+    tx.created_at ? new Date(String(tx.created_at)).toLocaleString("id-ID") : "",
+  ]);
+
+  const csv = [headers, ...rows]
+    .map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(","))
+    .join("\n");
+
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `laporan-keuangan-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function AdminDashboard() {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
@@ -20,10 +46,23 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>("products");
   const [toast, setToast] = useState("");
+  const [dark, setDark] = useState(false);
 
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [editingSite, setEditingSite] = useState(false);
+
+  useEffect(() => {
+    const theme = document.documentElement.getAttribute("data-theme");
+    setDark(theme === "dark");
+  }, []);
+
+  const toggleTheme = () => {
+    const newTheme = dark ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", newTheme);
+    localStorage.setItem("agntech-theme", newTheme);
+    setDark(!dark);
+  };
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -144,39 +183,45 @@ export default function AdminDashboard() {
     router.push("/admin");
   };
 
+  const successTx = transactions.filter((t) => t.status === "success");
   const stats = {
     totalProducts: products.length,
     activeProducts: products.filter((p) => p.isActive).length,
     totalTransactions: transactions.length,
-    successTransactions: transactions.filter((t) => t.status === "success").length,
-    totalRevenue: transactions
-      .filter((t) => t.status === "success")
-      .reduce((sum, t) => sum + (Number(t.gross_amount) || 0), 0),
+    successTransactions: successTx.length,
+    totalRevenue: successTx.reduce((sum, t) => sum + (Number(t.gross_amount) || 0), 0),
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--color-surface)]">
         <Spinner size="lg" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[var(--color-surface)]">
+    <div className="min-h-screen bg-[var(--color-surface)] transition-colors">
       {toast && (
         <div className="fixed top-4 right-4 z-50 neo-card bg-[var(--color-success)] text-white px-6 py-3 font-bold text-sm animate-pulse">
           {toast}
         </div>
       )}
 
-      <header className="border-b-3 border-black bg-white sticky top-0 z-40">
+      <header className="border-b-3 border-[var(--color-border)] bg-[var(--color-card)] sticky top-0 z-40 transition-colors">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <h1 className="font-black text-xl">
             agn<span className="text-[var(--color-primary)]">tech</span> Admin
           </h1>
-          <div className="flex items-center gap-4">
-            <a href="/" className="text-sm font-bold hover:text-[var(--color-secondary)]">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={toggleTheme}
+              className="neo-btn bg-[var(--color-surface)] px-3 py-2 text-lg"
+              aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {dark ? "☀️" : "🌙"}
+            </button>
+            <a href="/" className="text-sm font-bold hover:text-[var(--color-secondary)] transition-colors">
               View Site
             </a>
             <button
@@ -199,7 +244,7 @@ export default function AdminDashboard() {
             { label: "Revenue", value: `IDR ${stats.totalRevenue.toLocaleString("id-ID")}` },
           ].map((s) => (
             <Card key={s.label} hover={false} className="text-center">
-              <p className="text-xs font-bold uppercase tracking-wide text-[var(--color-text)]/40">
+              <p className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">
                 {s.label}
               </p>
               <p className="text-2xl font-black mt-1">{s.value}</p>
@@ -207,13 +252,13 @@ export default function AdminDashboard() {
           ))}
         </div>
 
-        <div className="flex gap-2 mb-8 border-b-3 border-black pb-4">
+        <div className="flex gap-2 mb-8 border-b-3 border-[var(--color-border)] pb-4 flex-wrap">
           {(["products", "site", "transactions"] as Tab[]).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={`neo-btn px-6 py-2 text-sm font-bold ${
-                activeTab === tab ? "bg-[var(--color-primary)]" : "bg-white"
+                activeTab === tab ? "bg-[var(--color-primary)]" : "bg-[var(--color-card)]"
               }`}
             >
               {tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -243,9 +288,9 @@ export default function AdminDashboard() {
                   />
                   <div className="flex-1 min-w-0">
                     <p className="font-bold truncate">{product.name}</p>
-                    <p className="text-xs text-[var(--color-text)]/40">
+                    <p className="text-xs text-[var(--color-text-muted)]">
                       {product.isFree ? "Free" : `IDR ${product.price.toLocaleString("id-ID")}`}
-                      {" "}&middot; {product.category}
+                      {" · "}{product.category}
                     </p>
                   </div>
                   <Badge variant={product.isActive ? "success" : "danger"}>
@@ -302,27 +347,27 @@ export default function AdminDashboard() {
               <Card hover={false}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
                   <div>
-                    <p className="font-bold uppercase text-xs tracking-wide text-[var(--color-text)]/40">Username</p>
+                    <p className="font-bold uppercase text-xs tracking-wide text-[var(--color-text-muted)]">Username</p>
                     <p className="font-bold mt-1">{site.username}</p>
                   </div>
                   <div>
-                    <p className="font-bold uppercase text-xs tracking-wide text-[var(--color-text)]/40">Display Name</p>
+                    <p className="font-bold uppercase text-xs tracking-wide text-[var(--color-text-muted)]">Display Name</p>
                     <p className="font-bold mt-1">{site.displayName}</p>
                   </div>
                   <div className="sm:col-span-2">
-                    <p className="font-bold uppercase text-xs tracking-wide text-[var(--color-text)]/40">Bio</p>
+                    <p className="font-bold uppercase text-xs tracking-wide text-[var(--color-text-muted)]">Bio</p>
                     <p className="mt-1">{site.bio}</p>
                   </div>
                   <div>
-                    <p className="font-bold uppercase text-xs tracking-wide text-[var(--color-text)]/40">Profile Image</p>
+                    <p className="font-bold uppercase text-xs tracking-wide text-[var(--color-text-muted)]">Profile Image</p>
                     <img src={site.profileImageUrl} alt="profile" className="w-16 h-16 rounded-full neo-border mt-2" />
                   </div>
                   <div>
-                    <p className="font-bold uppercase text-xs tracking-wide text-[var(--color-text)]/40">Banner Image</p>
+                    <p className="font-bold uppercase text-xs tracking-wide text-[var(--color-text-muted)]">Banner Image</p>
                     <img src={site.bannerImageUrl} alt="banner" className="w-full h-20 object-cover neo-border mt-2" />
                   </div>
                   <div className="sm:col-span-2">
-                    <p className="font-bold uppercase text-xs tracking-wide text-[var(--color-text)]/40">Social Links</p>
+                    <p className="font-bold uppercase text-xs tracking-wide text-[var(--color-text-muted)]">Social Links</p>
                     <div className="flex flex-wrap gap-2 mt-2">
                       {site.socialLinks.map((link) => (
                         <span key={link.platform} className="neo-badge px-3 py-1 text-xs">
@@ -339,10 +384,20 @@ export default function AdminDashboard() {
 
         {activeTab === "transactions" && (
           <section>
-            <h2 className="text-2xl font-black mb-6">Transactions</h2>
+            <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
+              <h2 className="text-2xl font-black">Transactions</h2>
+              {transactions.length > 0 && (
+                <button
+                  onClick={() => exportTransactionsCSV(transactions)}
+                  className="neo-btn bg-[var(--color-success)] text-white px-6 py-2 text-sm font-bold"
+                >
+                  📊 Export CSV
+                </button>
+              )}
+            </div>
             {transactions.length === 0 ? (
               <Card hover={false} className="text-center py-12">
-                <p className="text-[var(--color-text)]/40 font-bold">No transactions yet</p>
+                <p className="text-[var(--color-text-muted)] font-bold">No transactions yet</p>
               </Card>
             ) : (
               <div className="grid gap-4">
@@ -350,11 +405,11 @@ export default function AdminDashboard() {
                   <Card key={idx} hover={false}>
                     <div className="flex items-center justify-between flex-wrap gap-4">
                       <div>
-                        <p className="font-mono text-xs text-[var(--color-text)]/40">
+                        <p className="font-mono text-xs text-[var(--color-text-muted)]">
                           {String(tx.order_id)}
                         </p>
                         <p className="font-bold mt-1">{String(tx.customer_name || "Customer")}</p>
-                        <p className="text-xs text-[var(--color-text)]/60">{String(tx.customer_email || "")}</p>
+                        <p className="text-xs text-[var(--color-text-muted)]">{String(tx.customer_email || "")}</p>
                       </div>
                       <div className="text-right">
                         <p className="font-black text-lg">
@@ -367,7 +422,7 @@ export default function AdminDashboard() {
                         >
                           {String(tx.status || "pending")}
                         </Badge>
-                        <p className="text-xs text-[var(--color-text)]/40 mt-1">
+                        <p className="text-xs text-[var(--color-text-muted)] mt-1">
                           {tx.created_at ? new Date(String(tx.created_at)).toLocaleString("id-ID") : "N/A"}
                         </p>
                       </div>
@@ -470,7 +525,7 @@ function FileUpload({
         type="button"
         onClick={() => fileRef.current?.click()}
         disabled={uploading}
-        className="neo-btn bg-white px-4 py-2 text-sm font-bold text-left"
+        className="neo-btn bg-[var(--color-card)] px-4 py-2 text-sm font-bold text-left"
       >
         {uploading ? "Uploading..." : currentUrl ? `Change ${label}` : `Upload ${label}`}
       </button>

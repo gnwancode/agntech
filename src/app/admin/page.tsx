@@ -40,7 +40,7 @@ export default function AdminLoginPage() {
     <div className="min-h-screen bg-[var(--color-surface)] flex items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <h1 className="text-2xl font-black tracking-tight mb-2">Admin Login</h1>
-        <p className="text-sm text-[var(--color-text)]/60 mb-6">
+        <p className="text-sm text-[var(--color-text-muted)] mb-6">
           Masukkan password untuk mengelola konten.
         </p>
 
