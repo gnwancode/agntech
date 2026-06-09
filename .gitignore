@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.vercel
+
+# AI assistants
+.agents/
+.claude/
+.specify/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+skills-lock.json
+.opencode/
