@@ -25,6 +25,11 @@ export default function Navbar() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16">
           <Link href="/" className="flex items-center gap-3">
+            <img
+              src="https://cdn.lynkid.my.id/profile/22-06-2025/1750598537612_3006747.webp"
+              alt="agntech"
+              className="w-8 h-8 rounded-full neo-border object-cover"
+            />
             <span className="font-black text-2xl tracking-tight">
               agn<span className="text-[var(--color-primary)]">tech</span>
             </span>

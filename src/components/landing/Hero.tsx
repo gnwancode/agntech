@@ -7,6 +7,7 @@ import Button from "@/components/ui/Button";
 const SOCIAL_ICONS: Record<string, string> = {
   tiktok: "🎵",
   telegram: "✈️",
+  instagram: "📷",
   youtube: "▶️",
   website: "🌐",
   email: "📧",

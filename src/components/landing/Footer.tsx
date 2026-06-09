@@ -42,7 +42,7 @@ export default function Footer({ site }: FooterProps) {
           </p>
           <div className="flex items-center gap-4">
             <a href="/terms" className="text-sm text-white/40 hover:text-[var(--color-primary)] transition-colors font-bold">
-              Terms &amp; Conditions
+              Syarat &amp; Ketentuan
             </a>
             <p className="text-sm text-white/40">
               Built with ❤️ in Indonesia

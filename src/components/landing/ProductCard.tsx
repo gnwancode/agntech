@@ -97,7 +97,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             Hubungi kreator via Telegram untuk request akses.
           </p>
           <a
-            href="https://t.me/vibecodinglessugar"
+            href="https://t.me/adityagnwan"
             target="_blank"
             rel="noopener noreferrer"
             className="neo-btn bg-[var(--color-secondary)] text-white px-6 py-3 font-bold inline-block"

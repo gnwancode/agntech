@@ -18,7 +18,8 @@ const FALLBACK_SITE: SiteConfig = {
   bannerImageUrl: "",
   socialLinks: [
     { platform: "tiktok", label: "TikTok", url: "https://tiktok.com/@adityagnwann" },
-    { platform: "telegram", label: "Telegram", url: "https://t.me/vibecodinglessugar" },
+    { platform: "instagram", label: "Instagram", url: "https://www.instagram.com/lessugarcode/" },
+    { platform: "telegram", label: "Telegram", url: "https://t.me/adityagnwan" },
     { platform: "youtube", label: "YouTube", url: "https://youtube.com/@agn_tech" },
     { platform: "website", label: "Website", url: "https://adityagunawan-porto.vercel.app" },
   ],

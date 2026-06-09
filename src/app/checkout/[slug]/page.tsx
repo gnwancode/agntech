@@ -241,7 +241,7 @@ export default function CheckoutPage() {
                   <span className="text-sm text-[var(--color-text-muted)]">
                     Saya setuju dengan{" "}
                     <a href="/terms" target="_blank" className="text-[var(--color-secondary)] font-bold underline">
-                      Terms &amp; Conditions
+                      Syarat &amp; Ketentuan
                     </a>{" "}
                     dan kebijakan refund.
                   </span>
