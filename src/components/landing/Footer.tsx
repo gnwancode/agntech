@@ -47,6 +47,9 @@ export default function Footer({ site }: FooterProps) {
             <a href="/privacy" className="text-sm text-white/40 hover:text-[var(--color-primary)] transition-colors font-bold">
               Kebijakan Privasi
             </a>
+            <a href="/refund" className="text-sm text-white/40 hover:text-[var(--color-primary)] transition-colors font-bold">
+              Pengembalian Dana
+            </a>
             <p className="text-sm text-white/40">
               Built with ❤️ in Indonesia
             </p>
