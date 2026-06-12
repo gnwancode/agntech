@@ -94,16 +94,24 @@ export default function ProductCard({ product }: ProductCardProps) {
           <div className="text-5xl mb-4">📦</div>
           <p className="text-[var(--color-text-muted)] mb-6">
             File download untuk <strong>{product.name}</strong> belum di-upload.
-            Hubungi kreator via Telegram untuk request akses.
+            Hubungi kreator via Telegram atau email untuk request akses.
           </p>
-          <a
-            href="https://t.me/adityagnwan"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="neo-btn bg-[var(--color-secondary)] text-white px-6 py-3 font-bold inline-block"
-          >
-            ✈️ Hubungi via Telegram
-          </a>
+          <div className="flex flex-col gap-2">
+            <a
+              href="https://t.me/adityagnwan"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="neo-btn bg-[var(--color-secondary)] text-white px-4 py-3 font-bold inline-block"
+            >
+              ✈️ Telegram: @adityagnwan
+            </a>
+            <a
+              href="mailto:adityagnwan@proton.me"
+              className="neo-btn bg-[var(--color-primary)] px-4 py-3 font-bold"
+            >
+              📧 adityagnwan@proton.me
+            </a>
+          </div>
         </div>
       </Modal>
     </>

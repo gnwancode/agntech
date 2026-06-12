@@ -92,12 +92,10 @@ function SuccessContent() {
               <p className="text-xs text-[var(--color-text-muted)]">
                 Ada masalah?{" "}
                 <a
-                  href="https://t.me/adityagnwan"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="mailto:adityagnwan@proton.me"
                   className="text-[var(--color-secondary)] font-bold"
                 >
-                  Hubungi kami
+                  adityagnwan@proton.me
                 </a>
               </p>
             </div>

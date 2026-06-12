@@ -44,6 +44,9 @@ export default function Footer({ site }: FooterProps) {
             <a href="/terms" className="text-sm text-white/40 hover:text-[var(--color-primary)] transition-colors font-bold">
               Syarat &amp; Ketentuan
             </a>
+            <a href="/privacy" className="text-sm text-white/40 hover:text-[var(--color-primary)] transition-colors font-bold">
+              Kebijakan Privasi
+            </a>
             <p className="text-sm text-white/40">
               Built with ❤️ in Indonesia
             </p>

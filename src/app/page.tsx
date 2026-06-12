@@ -22,6 +22,7 @@ const FALLBACK_SITE: SiteConfig = {
     { platform: "telegram", label: "Telegram", url: "https://t.me/adityagnwan" },
     { platform: "youtube", label: "YouTube", url: "https://youtube.com/@agn_tech" },
     { platform: "website", label: "Website", url: "https://adityagunawan-porto.vercel.app" },
+    { platform: "email", label: "Email", url: "mailto:adityagnwan@proton.me" },
   ],
 };
 

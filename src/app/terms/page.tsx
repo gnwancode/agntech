@@ -127,16 +127,14 @@ export default function TermsPage() {
                 <li>Pembayaran ganda untuk produk yang sama</li>
                 <li>Produk tidak terkirim karena kesalahan sistem di pihak kami</li>
               </ul>
-              <p className="text-[var(--color-text-muted)] mt-2">
+              <p className="text-[var(--color-text-muted)]">
                 Permintaan pengembalian dana harus diajukan dalam waktu 48 jam setelah pembelian.
-                Hubungi kami melalui Telegram di{" "}
+                Hubungi kami melalui email di{" "}
                 <a
-                  href="https://t.me/adityagnwan"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="mailto:adityagnwan@proton.me"
                   className="text-[var(--color-secondary)] font-bold"
                 >
-                  @adityagnwan
+                  adityagnwan@proton.me
                 </a>{" "}
                 untuk mengajukan permintaan pengembalian dana.
               </p>
@@ -208,20 +206,18 @@ export default function TermsPage() {
               </p>
               <div className="mt-3 flex flex-col gap-2">
                 <a
-                  href="https://t.me/adityagnwan"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="mailto:adityagnwan@proton.me"
                   className="neo-btn bg-[var(--color-secondary)] text-white px-4 py-2 text-sm font-bold inline-block w-fit"
                 >
-                  ✈️ Telegram: @adityagnwan
+                  📧 Email: adityagnwan@proton.me
                 </a>
                 <a
-                  href="https://www.instagram.com/lessugarcode/"
+                  href="https://t.me/adityagnwan"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="neo-btn bg-[var(--color-primary)] px-4 py-2 text-sm font-bold w-fit"
                 >
-                  📷 Instagram: @lessugarcode
+                  ✈️ Telegram: @adityagnwan
                 </a>
               </div>
             </section>
