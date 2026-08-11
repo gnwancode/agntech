@@ -1,96 +1,127 @@
 # AGNtech — Digital Product Store
 
-Landing page toko produk digital dengan pembayaran **Midtrans** dan database **Supabase**. Dibangun dengan **Next.js 15** + **TypeScript** + **TypeUI Neobrutalism** design system.
-
-## Live
-
-[landingpage-ochre-nu.vercel.app](https://landingpage-ochre-nu.vercel.app)
+Landing page toko produk digital dengan pembayaran **Xenithpay** (hosted payment link) dan database **SQLite** lokal. Dibangun dengan **Next.js 16** + **TypeScript** + **Neobrutalism** design system. Siap di-deploy ke **VPS** dengan domain sendiri (tanpa Vercel / Supabase).
 
 ## Tech Stack
 
 | Layer | Tech |
 |-------|------|
-| Framework | Next.js 16 (App Router) |
+| Framework | Next.js 16 (App Router, Node runtime) |
 | Language | TypeScript |
-| Styling | Tailwind CSS v4 + TypeUI Neobrutalism |
-| Database | Supabase (PostgreSQL) |
-| Storage | Supabase Storage (images + files) |
-| Payment | Midtrans Snap |
+| Styling | Tailwind CSS v4 + Neobrutalism |
+| Database | SQLite via `node:sqlite` (zero native dependency) |
+| Storage | Filesystem lokal (`public/uploads`) |
+| Payment | Xenithpay Payment Link (hosted checkout page) |
 | Admin Auth | HMAC-signed session cookie + rate limiting |
-| Deploy | Vercel + GitHub auto-deploy |
+| Deploy | Node server + reverse proxy (Caddy/NGINX) |
 
 ## Features
 
 - **Landing Page** — Neobrutalism design: bold borders, hard shadows, high contrast
-- **Product Catalog** — 6 produk digital (tools, AI, resources)
-- **Midtrans Payment** — Snap popup: BCA, GoPay, QRIS, OVO, Dana, ShopeePay, dll
-- **Checkout Flow** — Form (nama + email) → Snap popup → Success page
-- **Admin Panel** — Full CRUD produk + edit site config + upload gambar/ZIP ke Supabase
-- **Transaction Dashboard** — Lihat semua transaksi + status + revenue stats
-- **Webhook Callback** — Midtrans notification auto-update status
+- **Product Catalog** — Produk digital (tools, AI, resources, support)
+- **Xenithpay Payment** — Hosted checkout page (BCA, GoPay, QRIS, OVO, dll)
+- **Checkout Flow** — Form (nama + email + TnC) → Redirect ke payment link → Success page
+- **Admin Panel** — CRUD produk + edit site config + upload gambar/ZIP ke file lokal
+- **Transaction Dashboard** — Semua transaksi + status + revenue stats
+- **Webhook Callback** — Verifikasi signature + auto-update status transaksi
 - **Rate Limiting** — Admin login: max 5 attempts per 15 menit
 
-## Setup
+## Setup Lokal
 
-### 1. Supabase
+### 1. Install
 
 ```bash
-# Buka migration.sql → copy semua → run di Supabase SQL Editor
+npm install
 ```
 
-### 2. Midtrans
-
-Daftar di [midtrans.com](https://midtrans.com) untuk Server Key + Client Key.
-
-### 3. Environment Variables
+### 2. Environment Variables
 
 Copy `.env.example` ke `.env.local`:
 
 ```env
 ADMIN_PASSWORD=your-secure-password
 
-MIDTRANS_SERVER_KEY=SB-Mid-server-xxx
-MIDTRANS_CLIENT_KEY=SB-Mid-client-xxx
-NEXT_PUBLIC_MIDTRANS_CLIENT_KEY=SB-Mid-client-xxx
-NEXT_PUBLIC_MIDTRANS_SNAP_URL=https://app.sandbox.midtrans.com/snap/snap.js
-MIDTRANS_PRODUCTION=false
+XENITH_ACCESS_KEY=ak-xxxxxxxx
+XENITH_SECRET_KEY=sk-xxxxxxxx
+XENITH_WEBHOOK_SECRET=xxxxxxxx
+XENITH_PRODUCTION=false
 
-SUPABASE_URL=https://xxxxx.supabase.co
-SUPABASE_ANON_KEY=eyJhbGciOi...
-SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi...
+PUBLIC_BASE_URL=http://localhost:3000
+DATABASE_PATH=./data/agntech.db
+UPLOAD_DIR=./public/uploads
 ```
 
-### 4. Run
+- Dapatkan **Access Key** & **Secret Key** dari dashboard Xenith (sandbox: `app.sandbox.xenithpay.com`).
+- `XENITH_WEBHOOK_SECRET` dipakai untuk memverifikasi signature webhook.
+- Database SQLite dibuat otomatis saat pertama kali server jalan (`src/lib/db.ts`).
+- Jalankan `migration.sql` hanya jika ingin seeding manual.
+
+### 3. Run
 
 ```bash
-npm install
 npm run dev
 ```
+
+Open http://localhost:3000
 
 ## Routes
 
 | Route | Description |
 |-------|-------------|
 | `/` | Landing page |
-| `/checkout/[slug]` | Checkout + Midtrans Snap |
+| `/checkout/[slug]` | Checkout → redirect ke Xenith payment link |
 | `/payment/success` | Payment success page |
 | `/admin` | Admin login |
 | `/admin/dashboard` | Admin panel (CRUD + stats + transactions) |
-| `/api/payment` | Generate Snap token |
-| `/api/payment/callback` | Midtrans webhook |
-| `/api/payment/status` | Check transaction status |
+| `/api/payment` | Buat Xenith payment link |
+| `/api/payment/callback` | Xenith webhook (signature-verified) |
+| `/api/payment/status` | Cek status payment link |
 | `/api/admin/products` | CRUD produk |
 | `/api/admin/site` | Site config |
-| `/api/admin/transactions` | List transactions |
-| `/api/admin/upload` | Upload file ke Supabase Storage |
+| `/api/admin/transactions` | List transaksi |
+| `/api/admin/upload` | Upload file ke filesystem lokal |
 
-## Midtrans Callback
+## Xenithpay Webhook
 
-Set Midtrans notification URL di dashboard:
+Set callback URL di dashboard Xenith (Payment Link):
 
 ```
-https://domain-kamu.vercel.app/api/payment/callback
+https://domain-kamu.com/api/payment/callback
 ```
+
+Xenith mengirim POST ke URL tersebut saat status berubah (SUCCESS, EXPIRED, dll). Signature diverifikasi dengan `XENITH_WEBHOOK_SECRET`.
+
+> Pastikan `PUBLIC_BASE_URL` diisi domain publik kamu. Value ini dipakai untuk `redirectUrl`, webhook, dan metadata SEO.
+
+## Deploy ke VPS
+
+1. **Build & start** (Node 22+ / 24+ disarankan karena memakai `node:sqlite`):
+
+   ```bash
+   npm ci
+   npm run build
+   npm run start
+   ```
+
+2. **Reverse proxy** (contoh Caddy):
+
+   ```
+   yourdomain.com {
+       reverse_proxy 127.0.0.1:3000
+   }
+   ```
+
+3. **Process manager** (contoh PM2):
+
+   ```bash
+   pm2 start npm --name agntech -- run start
+   pm2 save
+   pm2 startup
+   ```
+
+4. **Persistence**: `data/agntech.db` dan `public/uploads` dibuat saat runtime dan tersimpan di disk VPS. Back up dua folder ini secara berkala.
+
+> Catatan: `node:sqlite` adalah modul bawaan Node (tanpa native addon), jadi tidak butuh build tool di VPS.
 
 ## Project Structure
 
@@ -98,20 +129,17 @@ https://domain-kamu.vercel.app/api/payment/callback
 src/
 ├── app/
 │   ├── page.tsx                # Landing page
-│   ├── layout.tsx              # Root layout + Inter font
-│   ├── globals.css             # Neobrutalism tokens
+│   ├── layout.tsx              # Root layout + metadata (PUBLIC_BASE_URL)
 │   ├── admin/                  # Admin panel
 │   ├── checkout/[slug]/        # Checkout page
 │   ├── payment/success/        # Success page
-│   └── api/                    # API routes
+│   └── api/                    # API routes (payment, admin)
 ├── components/
 │   ├── landing/                # Navbar, Hero, Products, FAQ, Footer
-│   ├── admin/                  # Admin components
 │   └── ui/                     # Button, Card, Badge, Input, Accordion
 ├── lib/
-│   ├── supabase.ts             # Supabase client (public + admin)
-│   ├── db.ts                   # Database query functions
-│   ├── midtrans.ts             # Midtrans Snap client
+│   ├── db.ts                   # SQLite queries + local file storage
+│   ├── xenithpay.ts            # Xenithpay client + signature + webhook verify
 │   └── auth.ts                 # HMAC-signed session auth
 └── types/
     └── index.ts                # TypeScript types

@@ -64,8 +64,8 @@ export default function PrivacyPage() {
                 Anda kepada pihak ketiga, kecuali:
               </p>
               <ul className="list-disc pl-5 mt-2 text-[var(--color-text-muted)] space-y-1">
-                <li><strong>Midtrans</strong> — payment gateway yang memproses pembayaran Anda</li>
-                <li><strong>Supabase</strong> — penyedia database tempat data pesanan disimpan</li>
+                <li><strong>Xenithpay</strong> — payment gateway yang memproses pembayaran Anda</li>
+                <li><strong>SQLite</strong> — database lokal di server tempat data pesanan disimpan</li>
                 <li>Jika diwajibkan oleh hukum atau perintah pengadilan yang sah</li>
               </ul>
             </section>

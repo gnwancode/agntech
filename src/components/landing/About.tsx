@@ -22,7 +22,7 @@ export default function About() {
           <div className="text-3xl mb-3">🔒</div>
           <h3 className="font-bold text-lg mb-2">Pembayaran Aman</h3>
           <p className="text-sm text-[var(--color-text-muted)]">
-            Transaksi diproses Midtrans - payment gateway terpercaya dengan enkripsi end-to-end.
+            Transaksi diproses Xenithpay - payment gateway terpercaya dengan enkripsi end-to-end.
           </p>
         </Card>
 

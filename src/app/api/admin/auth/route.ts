@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSession, isAuthenticated, destroySession, verifyPassword } from "@/lib/auth";
-import { cookies } from "next/headers";
 
 const RATE_LIMIT_MAP = new Map<string, { count: number; resetAt: number }>();
 const MAX_ATTEMPTS = 5;

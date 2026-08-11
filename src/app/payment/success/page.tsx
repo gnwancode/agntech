@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import Link from "next/link";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Spinner from "@/components/ui/Spinner";
@@ -11,26 +10,32 @@ function SuccessContent() {
   const searchParams = useSearchParams();
   const statusParam = searchParams.get("status");
   const orderId = searchParams.get("order_id") || "";
+  const needsCheck = !!orderId && statusParam !== "pending";
   const [status, setStatus] = useState<Record<string, unknown> | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(needsCheck);
 
   useEffect(() => {
-    if (orderId && statusParam !== "pending") {
-      fetch(`/api/payment/status?order_id=${orderId}`)
-        .then((res) => {
-          if (!res.ok) throw new Error("Status check failed");
-          return res.json();
-        })
-        .then((data) => setStatus(data))
-        .catch((err) => {
-          console.error(err);
-          setStatus({ transaction_status: "unknown" });
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, [orderId, statusParam]);
+    if (!needsCheck) return;
+    let active = true;
+    fetch(`/api/payment/status?order_id=${orderId}`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Status check failed");
+        return res.json();
+      })
+      .then((data) => {
+        if (active) setStatus(data);
+      })
+      .catch((err) => {
+        console.error(err);
+        if (active) setStatus({ transaction_status: "unknown" });
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [needsCheck, orderId]);
 
   if (!orderId) {
     return (

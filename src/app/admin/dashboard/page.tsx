@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
@@ -46,16 +47,15 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>("products");
   const [toast, setToast] = useState("");
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      document.documentElement.getAttribute("data-theme") === "dark"
+  );
 
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [editingSite, setEditingSite] = useState(false);
-
-  useEffect(() => {
-    const theme = document.documentElement.getAttribute("data-theme");
-    setDark(theme === "dark");
-  }, []);
 
   const toggleTheme = () => {
     const newTheme = dark ? "light" : "dark";
@@ -221,9 +221,9 @@ export default function AdminDashboard() {
             >
               {dark ? "☀️" : "🌙"}
             </button>
-            <a href="/" className="text-sm font-bold hover:text-[var(--color-secondary)] transition-colors">
+            <Link href="/" className="text-sm font-bold hover:text-[var(--color-secondary)] transition-colors">
               View Site
-            </a>
+            </Link>
             <button
               onClick={handleLogout}
               className="neo-btn bg-[var(--color-danger)] text-white px-4 py-1.5 text-sm font-bold"

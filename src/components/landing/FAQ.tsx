@@ -4,7 +4,7 @@ const faqItems = [
   {
     question: "Pembayaran bisa pake apa aja?",
     answer:
-      "Semua metode! BCA, Mandiri, BNI, BRI, GoPay, OVO, Dana, ShopeePay, QRIS, Alfamart, Indomaret, dan masih banyak lagi. Powered by Midtrans.",
+      "Semua metode! BCA, Mandiri, BNI, BRI, GoPay, OVO, Dana, ShopeePay, QRIS, Alfamart, Indomaret, dan masih banyak lagi. Powered by Xenithpay.",
   },
   {
     question: "Setelah bayar, gimana cara download produknya?",
@@ -24,7 +24,7 @@ const faqItems = [
   {
     question: "Keamanan pembayaran gimana?",
     answer:
-      "Pembayaran diproses oleh Midtrans, payment gateway resmi yang sudah berlisensi. Data kartu dan pembayaran kamu dienkripsi dan tidak disimpan di server kami.",
+      "Pembayaran diproses oleh Xenithpay, payment gateway resmi yang sudah berlisensi. Data kartu dan pembayaran kamu dienkripsi dan tidak disimpan di server kami.",
   },
 ];
 

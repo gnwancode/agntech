@@ -109,8 +109,8 @@ export default function TermsPage() {
               <h2 className="font-black text-lg mb-3">7. Harga &amp; Pembayaran</h2>
               <p className="text-[var(--color-text-muted)]">
                 Semua harga tercantum dalam Rupiah Indonesia (IDR). Pembayaran diproses secara
-                aman melalui Midtrans, payment gateway berlisensi di Indonesia. Dengan menyelesaikan
-                pembelian, Anda menyetujui ketentuan layanan Midtrans terkait pemrosesan pembayaran.
+                aman melalui Xenithpay, payment gateway berlisensi di Indonesia. Dengan menyelesaikan
+                pembelian, Anda menyetujui ketentuan layanan Xenithpay terkait pemrosesan pembayaran.
                 agntech tidak menyimpan informasi kartu kredit atau data perbankan Anda.
               </p>
             </section>

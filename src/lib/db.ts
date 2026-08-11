@@ -1,224 +1,282 @@
-import { supabasePublic, supabaseAdmin } from "./supabase";
+import { DatabaseSync } from "node:sqlite";
+import { mkdirSync, writeFileSync, existsSync, unlinkSync } from "node:fs";
+import path from "node:path";
 import { Product, SiteConfig } from "@/types";
 
 // ============================================
-// PRODUCTS (public reads use anon key)
+// SQLite connection (singleton, WAL for concurrency)
+// ============================================
+
+const DATABASE_PATH =
+  process.env.DATABASE_PATH || path.join(/* turbopackIgnore: true */ process.cwd(), "data", "agntech.db");
+
+declare global {
+  var __agntechDb: DatabaseSync | undefined;
+}
+
+function getDb(): DatabaseSync {
+  if (globalThis.__agntechDb) return globalThis.__agntechDb;
+
+  const dir = path.dirname(DATABASE_PATH);
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+
+  const db = new DatabaseSync(DATABASE_PATH);
+  db.exec("PRAGMA journal_mode = WAL;");
+  db.exec("PRAGMA busy_timeout = 5000;");
+  db.exec("PRAGMA foreign_keys = ON;");
+  initSchema(db);
+  globalThis.__agntechDb = db;
+  return db;
+}
+
+// ============================================
+// Storage (local filesystem instead of Supabase Storage)
+// ============================================
+
+const UPLOAD_DIR =
+  process.env.UPLOAD_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), "public", "uploads");
+
+export async function uploadFile(
+  bucket: string,
+  filePath: string,
+  file: Buffer,
+  _contentType: string
+): Promise<string> {
+  const destDir = path.join(UPLOAD_DIR, bucket);
+  if (!existsSync(destDir)) mkdirSync(destDir, { recursive: true });
+  const dest = path.join(destDir, path.basename(filePath));
+  writeFileSync(dest, file);
+  return `/uploads/${bucket}/${path.basename(filePath)}`;
+}
+
+export async function deleteFile(bucket: string, filePath: string): Promise<void> {
+  const dest = path.join(UPLOAD_DIR, bucket, path.basename(filePath));
+  if (existsSync(dest)) unlinkSync(dest);
+}
+
+// ============================================
+// PRODUCTS
 // ============================================
 
 export async function getActiveProducts(): Promise<Product[]> {
-  const { data, error } = await supabasePublic
-    .from("products")
-    .select("*")
-    .eq("is_active", true)
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-  return (data || []).map(mapProduct);
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT * FROM products WHERE is_active = 1 ORDER BY created_at DESC")
+    .all() as Record<string, unknown>[];
+  return rows.map(mapProduct);
 }
 
 export async function getAllProducts(): Promise<Product[]> {
-  const { data, error } = await supabaseAdmin
-    .from("products")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-  return (data || []).map(mapProduct);
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT * FROM products ORDER BY created_at DESC")
+    .all() as Record<string, unknown>[];
+  return rows.map(mapProduct);
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  const { data, error } = await supabasePublic
-    .from("products")
-    .select("*")
-    .eq("slug", slug)
-    .eq("is_active", true)
-    .maybeSingle();
-
-  if (error) throw error;
-  return data ? mapProduct(data) : null;
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM products WHERE slug = ? AND is_active = 1")
+    .get(slug) as Record<string, unknown> | undefined;
+  return row ? mapProduct(row) : null;
 }
 
 export async function createProduct(
   product: Omit<Product, "id">
 ): Promise<Product> {
-  const { data, error } = await supabaseAdmin
-    .from("products")
-    .insert({
-      slug: product.slug,
-      name: product.name,
-      price: product.price,
-      description: product.description,
-      image_url: product.imageUrl,
-      download_url: product.downloadUrl,
-      category: product.category,
-      is_free: product.isFree,
-      is_active: product.isActive,
-    })
-    .select()
-    .single();
-
-  if (error) throw error;
-  return mapProduct(data);
+  const db = getDb();
+  const id = crypto.randomUUID();
+  db.prepare(
+    `INSERT INTO products
+       (id, slug, name, price, description, image_url, download_url, category, is_free, is_active)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    product.slug,
+    product.name,
+    product.price,
+    product.description,
+    product.imageUrl,
+    product.downloadUrl,
+    product.category,
+    product.isFree ? 1 : 0,
+    product.isActive ? 1 : 0
+  );
+  const row = db.prepare("SELECT * FROM products WHERE id = ?").get(id);
+  return mapProduct(row as Record<string, unknown>);
 }
-
 export async function updateProduct(
   slug: string,
   updates: Partial<Product>
 ): Promise<Product> {
-  const dbUpdates: Record<string, unknown> = {};
-  if (updates.name !== undefined) dbUpdates.name = updates.name;
-  if (updates.price !== undefined) dbUpdates.price = updates.price;
-  if (updates.description !== undefined) dbUpdates.description = updates.description;
-  if (updates.imageUrl !== undefined) dbUpdates.image_url = updates.imageUrl;
-  if (updates.downloadUrl !== undefined) dbUpdates.download_url = updates.downloadUrl;
-  if (updates.category !== undefined) dbUpdates.category = updates.category;
-  if (updates.isFree !== undefined) dbUpdates.is_free = updates.isFree;
-  if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
+  const db = getDb();
+  const prev = db
+    .prepare("SELECT * FROM products WHERE slug = ?")
+    .get(slug) as Record<string, unknown> | undefined;
+  if (!prev) throw new Error("Product not found");
 
-  const { data, error } = await supabaseAdmin
-    .from("products")
-    .update(dbUpdates)
-    .eq("slug", slug)
-    .select()
-    .single();
+  const merged = mapProduct(prev);
 
-  if (error) throw error;
-  return mapProduct(data);
+  const next: Product = {
+    id: merged.id,
+    slug: updates.slug ?? merged.slug,
+    name: updates.name ?? merged.name,
+    price: updates.price ?? merged.price,
+    description: updates.description ?? merged.description,
+    imageUrl: updates.imageUrl ?? merged.imageUrl,
+    downloadUrl: updates.downloadUrl ?? merged.downloadUrl,
+    category: updates.category ?? merged.category,
+    isFree: updates.isFree ?? merged.isFree,
+    isActive: updates.isActive ?? merged.isActive,
+  };
+
+  db.prepare(
+    `UPDATE products SET
+       slug = ?, name = ?, price = ?, description = ?, image_url = ?, download_url = ?,
+       category = ?, is_free = ?, is_active = ?, updated_at = datetime('now')
+     WHERE slug = ?`
+  ).run(
+    next.slug,
+    next.name,
+    next.price,
+    next.description,
+    next.imageUrl,
+    next.downloadUrl,
+    next.category,
+    next.isFree ? 1 : 0,
+    next.isActive ? 1 : 0,
+    slug
+  );
+
+  const row = db.prepare("SELECT * FROM products WHERE slug = ?").get(next.slug);
+  return mapProduct(row as Record<string, unknown>);
 }
 
 export async function deleteProduct(slug: string): Promise<void> {
-  const { error } = await supabaseAdmin.from("products").delete().eq("slug", slug);
-  if (error) throw error;
+  const db = getDb();
+  db.prepare("DELETE FROM products WHERE slug = ?").run(slug);
 }
 
 // ============================================
-// TRANSACTIONS (admin-only, service role)
+// TRANSACTIONS
 // ============================================
 
 export async function createTransaction(
   tx: Record<string, unknown>
 ): Promise<void> {
-  const { error } = await supabaseAdmin.from("transactions").insert({
-    order_id: tx.orderId,
-    product_slug: tx.productSlug,
-    customer_name: tx.customerName,
-    customer_email: tx.customerEmail,
-    gross_amount: tx.grossAmount,
-    status: tx.status || "pending",
-  });
-  if (error) throw error;
+  const db = getDb();
+  db.prepare(
+    `INSERT INTO transactions
+       (id, order_id, product_slug, customer_name, customer_email, gross_amount,
+        status, payment_type, transaction_status, provider_transaction_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    crypto.randomUUID(),
+    tx.orderId as string,
+    tx.productSlug as string,
+    tx.customerName as string,
+    tx.customerEmail as string,
+    tx.grossAmount as number,
+    (tx.status as string) || "pending",
+    toSql(tx.paymentType),
+    toSql(tx.transactionStatus),
+    toSql(tx.providerTransactionId)
+  );
 }
 
 export async function updateTransaction(
   orderId: string,
   updates: Record<string, unknown>
 ): Promise<void> {
-  const dbUpdates: Record<string, unknown> = {};
-  if (updates.status !== undefined) dbUpdates.status = updates.status;
-  if (updates.paymentType !== undefined) dbUpdates.payment_type = updates.paymentType;
-  if (updates.transactionStatus !== undefined)
-    dbUpdates.transaction_status = updates.transactionStatus;
-  if (updates.fraudStatus !== undefined) dbUpdates.fraud_status = updates.fraudStatus;
+  const db = getDb();
 
-  const { error } = await supabaseAdmin
-    .from("transactions")
-    .update(dbUpdates)
-    .eq("order_id", orderId);
-  if (error) throw error;
+  if (updates.status !== undefined) {
+    db.prepare("UPDATE transactions SET status = ? WHERE order_id = ?").run(
+      updates.status as string,
+      orderId
+    );
+  }
+  if (updates.paymentType !== undefined) {
+    db.prepare("UPDATE transactions SET payment_type = ? WHERE order_id = ?").run(
+      toSql(updates.paymentType),
+      orderId
+    );
+  }
+  if (updates.transactionStatus !== undefined) {
+    db.prepare(
+      "UPDATE transactions SET transaction_status = ? WHERE order_id = ?"
+    ).run(toSql(updates.transactionStatus), orderId);
+  }
+  if (updates.providerTransactionId !== undefined) {
+    db.prepare(
+      "UPDATE transactions SET provider_transaction_id = ? WHERE order_id = ?"
+    ).run(toSql(updates.providerTransactionId), orderId);
+  }
+  db.prepare(
+    "UPDATE transactions SET updated_at = datetime('now') WHERE order_id = ?"
+  ).run(orderId);
 }
 
 export async function getTransactionByOrderId(
   orderId: string
 ): Promise<Record<string, unknown> | null> {
-  const { data, error } = await supabaseAdmin
-    .from("transactions")
-    .select("*")
-    .eq("order_id", orderId)
-    .maybeSingle();
-
-  if (error) throw error;
-  return data ? (data as Record<string, unknown>) : null;
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM transactions WHERE order_id = ?")
+    .get(orderId) as Record<string, unknown> | undefined;
+  return row ?? null;
 }
 
 export async function getAllTransactions(): Promise<Record<string, unknown>[]> {
-  const { data, error } = await supabaseAdmin
-    .from("transactions")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-  return (data || []) as Record<string, unknown>[];
+  const db = getDb();
+  return db
+    .prepare("SELECT * FROM transactions ORDER BY created_at DESC")
+    .all() as Record<string, unknown>[];
 }
-
 // ============================================
 // SITE CONFIG
 // ============================================
 
 export async function getSiteConfig(): Promise<SiteConfig> {
-  const { data, error } = await supabasePublic
-    .from("site_config")
-    .select("*")
-    .eq("id", 1)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (!data) throw new Error("Site config not found");
-  return mapSiteConfig(data);
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM site_config WHERE id = 1")
+    .get() as Record<string, unknown> | undefined;
+  if (!row) throw new Error("Site config not found");
+  return mapSiteConfig(row);
 }
 
 export async function updateSiteConfig(
   updates: Partial<SiteConfig>
 ): Promise<SiteConfig> {
-  const dbUpdates: Record<string, unknown> = {};
-  if (updates.username !== undefined) dbUpdates.username = updates.username;
-  if (updates.displayName !== undefined) dbUpdates.display_name = updates.displayName;
-  if (updates.bio !== undefined) dbUpdates.bio = updates.bio;
-  if (updates.profileImageUrl !== undefined)
-    dbUpdates.profile_image_url = updates.profileImageUrl;
-  if (updates.bannerImageUrl !== undefined)
-    dbUpdates.banner_image_url = updates.bannerImageUrl;
-  if (updates.socialLinks !== undefined) dbUpdates.social_links = updates.socialLinks;
+  const db = getDb();
+  const current = await getSiteConfig();
 
-  const { data, error } = await supabaseAdmin
-    .from("site_config")
-    .update(dbUpdates)
-    .eq("id", 1)
-    .select()
-    .single();
+  const site: SiteConfig = {
+    username: updates.username ?? current.username,
+    displayName: updates.displayName ?? current.displayName,
+    bio: updates.bio ?? current.bio,
+    profileImageUrl: updates.profileImageUrl ?? current.profileImageUrl,
+    bannerImageUrl: updates.bannerImageUrl ?? current.bannerImageUrl,
+    socialLinks: updates.socialLinks ?? current.socialLinks,
+  };
 
-  if (error) throw error;
-  return mapSiteConfig(data);
-}
+  db.prepare(
+    `UPDATE site_config SET
+       username = ?, display_name = ?, bio = ?, profile_image_url = ?,
+       banner_image_url = ?, social_links = ?, updated_at = datetime('now')
+     WHERE id = 1`
+  ).run(
+    site.username,
+    site.displayName,
+    site.bio,
+    site.profileImageUrl,
+    site.bannerImageUrl,
+    JSON.stringify(site.socialLinks)
+  );
 
-// ============================================
-// STORAGE (admin-only, service role)
-// ============================================
-
-export async function uploadFile(
-  bucket: string,
-  filePath: string,
-  file: Buffer,
-  contentType: string
-): Promise<string> {
-  const { error } = await supabaseAdmin.storage
-    .from(bucket)
-    .upload(filePath, file, {
-      contentType,
-      upsert: true,
-    });
-
-  if (error) throw error;
-
-  const { data } = supabaseAdmin.storage.from(bucket).getPublicUrl(filePath);
-  return data.publicUrl;
-}
-
-export async function deleteFile(
-  bucket: string,
-  filePath: string
-): Promise<void> {
-  const { error } = await supabaseAdmin.storage.from(bucket).remove([filePath]);
-  if (error) throw error;
+  return site;
 }
 
 // ============================================
@@ -227,26 +285,112 @@ export async function deleteFile(
 
 function mapProduct(row: Record<string, unknown>): Product {
   return {
-    id: row.id as string,
-    slug: row.slug as string,
-    name: row.name as string,
-    price: row.price as number,
-    description: (row.description as string) || "",
-    imageUrl: (row.image_url as string) || "",
-    downloadUrl: (row.download_url as string) || "",
+    id: String(row.id ?? ""),
+    slug: String(row.slug ?? ""),
+    name: String(row.name ?? ""),
+    price: Number(row.price ?? 0),
+    description: String(row.description ?? ""),
+    imageUrl: String(row.image_url ?? ""),
+    downloadUrl: String(row.download_url ?? ""),
     category: (row.category as Product["category"]) || "tool",
-    isFree: row.is_free as boolean,
-    isActive: row.is_active as boolean,
+    isFree: Boolean(Number(row.is_free) === 1),
+    isActive: Boolean(Number(row.is_active) === 1),
   };
 }
 
 function mapSiteConfig(row: Record<string, unknown>): SiteConfig {
+  let socialLinks = [];
+  try {
+    socialLinks = JSON.parse(String(row.social_links ?? "[]"));
+  } catch {
+    socialLinks = [];
+  }
   return {
-    username: (row.username as string) || "@agntech",
-    displayName: (row.display_name as string) || "agntech",
-    bio: (row.bio as string) || "",
-    profileImageUrl: (row.profile_image_url as string) || "",
-    bannerImageUrl: (row.banner_image_url as string) || "",
-    socialLinks: (row.social_links as SiteConfig["socialLinks"]) || [],
+    username: String(row.username ?? "@agntech"),
+    displayName: String(row.display_name ?? "agntech"),
+    bio: String(row.bio ?? ""),
+    profileImageUrl: String(row.profile_image_url ?? ""),
+    bannerImageUrl: String(row.banner_image_url ?? ""),
+    socialLinks: Array.isArray(socialLinks)
+      ? (socialLinks as SiteConfig["socialLinks"])
+      : [],
   };
+}
+// ============================================
+// SCHEMA INIT (auto-create on first run)
+// ============================================
+
+function initSchema(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS products (
+      id TEXT PRIMARY KEY,
+      slug TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      price INTEGER NOT NULL DEFAULT 0,
+      description TEXT DEFAULT '',
+      image_url TEXT DEFAULT '',
+      download_url TEXT DEFAULT '',
+      category TEXT DEFAULT 'tool',
+      is_free INTEGER DEFAULT 0,
+      is_active INTEGER DEFAULT 1,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS transactions (
+      id TEXT PRIMARY KEY,
+      order_id TEXT UNIQUE NOT NULL,
+      product_slug TEXT,
+      customer_name TEXT,
+      customer_email TEXT,
+      gross_amount INTEGER DEFAULT 0,
+      status TEXT DEFAULT 'pending',
+      payment_type TEXT,
+      transaction_status TEXT,
+      provider_transaction_id TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS site_config (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      username TEXT DEFAULT '@agntech',
+      display_name TEXT DEFAULT 'agntech',
+      bio TEXT DEFAULT '',
+      profile_image_url TEXT DEFAULT '',
+      banner_image_url TEXT DEFAULT '',
+      social_links TEXT DEFAULT '[]',
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+  `);
+
+  // Seed site config if missing
+  const siteRow = db.prepare("SELECT id FROM site_config WHERE id = 1").get();
+  if (!siteRow) {
+    db.prepare(
+      `INSERT INTO site_config (id, username, display_name, bio, social_links)
+       VALUES (1, '@agntech', 'agntech', 'Tech Enthusiast 👨‍💻 - Building digital tools for the community.',
+               '[]')`
+    ).run();
+  }
+
+  // Seed a sample product if the catalog is empty
+  const productCount = db.prepare("SELECT COUNT(*) AS c FROM products").get() as {
+    c: number;
+  };
+  if ((productCount.c ?? 0) === 0) {
+    db.prepare(
+      `INSERT INTO products (id, slug, name, price, description, category, is_free, is_active)
+       VALUES (?, 'vibecoding-nolimit', 'VibeCoding NoLimit', 0,
+               'Ebook dan resource guide untuk vibe coding. Free download!', 'resource', 1, 1)`
+    ).run(crypto.randomUUID());
+  }
+}
+
+// Coerce a value to a SQLite-compatible parameter (string | number | null).
+function toSql(value: unknown): string | number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") return value;
+  if (typeof value === "boolean") return value ? 1 : 0;
+  return String(value);
 }

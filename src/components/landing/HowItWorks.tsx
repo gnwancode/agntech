@@ -10,9 +10,9 @@ const steps = [
   },
   {
     number: "02",
-    title: "Bayar via Midtrans",
+    title: "Bayar via Xenithpay",
     description:
-      "Checkout aman lewat Midtrans. Support BCA, GoPay, QRIS, OVO, dan banyak lagi. Transaksi instant!",
+      "Checkout aman lewat Xenithpay. Support BCA, GoPay, QRIS, OVO, dan banyak lagi. Transaksi instant!",
     icon: "💳",
   },
   {

@@ -15,8 +15,10 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500", "700"],
 });
 
+const SITE_URL = (process.env.PUBLIC_BASE_URL || "http://localhost:3000").replace(/\/$/, "");
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://agntech.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: "agntech - Digital Tools for Tech Enthusiast",
   description:
     "Explore agntech's digital products - AI tools, trading bots, OSINT utilities, and more. Pay securely via Midtrans.",
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
     title: "agntech - Digital Tools for Tech Enthusiast",
     description: "AI tools, trading bots, OSINT utilities, dan resource coding. Bayar sekali, pakai selamanya.",
     type: "website",
-    url: "https://agntech.vercel.app",
+    url: SITE_URL,
     images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "agntech" }],
   },
   twitter: {
@@ -35,7 +37,7 @@ export const metadata: Metadata = {
     images: ["/og-image.png"],
   },
   alternates: {
-    canonical: "https://agntech.vercel.app",
+    canonical: SITE_URL,
   },
   icons: {
     icon: "/favicon.ico",

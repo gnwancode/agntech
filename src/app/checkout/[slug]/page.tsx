@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Script from "next/script";
+import Link from "next/link";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -25,46 +25,48 @@ export default function CheckoutPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [snapToken, setSnapToken] = useState("");
-  const [orderId, setOrderId] = useState("");
   const [product, setProduct] = useState<CheckoutProduct | null>(null);
   const [productLoading, setProductLoading] = useState(true);
   const [agreedTnC, setAgreedTnC] = useState(false);
 
-  const fetchProduct = async () => {
-    try {
-      const res = await fetch(`/api/products/${slug}`);
-      if (!res.ok) {
-        if (res.status === 404) {
-          setError("Produk tidak ditemukan. Cek kembali URL produk.");
-        } else if (res.status === 503) {
-          setError("Server sedang maintenance. Coba lagi dalam beberapa menit.");
-        } else {
-          setError("Gagal memuat produk. Periksa koneksi internet kamu.");
-        }
-        setProductLoading(false);
-        return;
-      }
-      const data = await res.json();
-      if (data.product) {
-        if (data.product.isFree) {
-          router.push("/");
+  useEffect(() => {
+    let active = true;
+
+    const fetchProduct = async () => {
+      try {
+        const res = await fetch(`/api/products/${slug}`);
+        if (!res.ok) {
+          if (res.status === 404) {
+            setError("Produk tidak ditemukan. Cek kembali URL produk.");
+          } else if (res.status === 503) {
+            setError("Server sedang maintenance. Coba lagi dalam beberapa menit.");
+          } else {
+            setError("Gagal memuat produk. Periksa koneksi internet kamu.");
+          }
           return;
         }
-        setProduct(data.product);
-      } else {
-        setError("Produk tidak ditemukan.");
+        const data = await res.json();
+        if (data.product) {
+          if (data.product.isFree) {
+            router.push("/");
+            return;
+          }
+          if (active) setProduct(data.product);
+        } else {
+          if (active) setError("Produk tidak ditemukan.");
+        }
+      } catch {
+        if (active) setError("Gagal terhubung ke server. Periksa koneksi internet kamu.");
+      } finally {
+        if (active) setProductLoading(false);
       }
-    } catch {
-      setError("Gagal terhubung ke server. Periksa koneksi internet kamu.");
-    } finally {
-      setProductLoading(false);
-    }
-  };
+    };
 
-  useState(() => {
     fetchProduct();
-  });
+    return () => {
+      active = false;
+    };
+  }, [slug, router]);
 
   const formatPrice = (price: number) => {
     return `IDR ${price.toLocaleString("id-ID")}`;
@@ -101,42 +103,17 @@ export default function CheckoutPage() {
         setError(data.error || "Payment failed");
         return;
       }
-      if (data.token) {
-        setSnapToken(data.token);
-        setOrderId(data.orderId);
-      } else {
-        setError(data.error || "Payment failed");
+      if (data.paymentLinkUrl) {
+        // Redirect to Xenith's hosted checkout page.
+        window.location.assign(data.paymentLinkUrl);
+        return;
       }
+      setError(data.error || "Payment failed");
     } catch {
       setError("Network error. Please try again.");
     } finally {
       setLoading(false);
     }
-  };
-
-  const openSnap = () => {
-    const snapWindow = window as unknown as {
-      snap?: { pay: (token: string, opts: Record<string, unknown>) => void };
-    };
-    if (!snapToken || !snapWindow.snap) return;
-
-    snapWindow.snap.pay(snapToken, {
-      onSuccess: (result: Record<string, unknown>) => {
-        router.push(`/payment/success?order_id=${result.order_id}`);
-      },
-      onPending: (result: Record<string, unknown>) => {
-        const oid = result.order_id || orderId;
-        router.push(`/payment/success?order_id=${oid}&status=pending`);
-      },
-      onError: () => {
-        setError("Payment failed. Please try again.");
-        setSnapToken("");
-        setOrderId("");
-      },
-      onClose: () => {
-        setSnapToken("");
-      },
-    });
   };
 
   if (productLoading) {
@@ -150,47 +127,15 @@ export default function CheckoutPage() {
     );
   }
 
-  if (snapToken) {
-    return (
-      <>
-        <Script
-          src={
-            process.env.NEXT_PUBLIC_MIDTRANS_SNAP_URL ||
-            "https://app.sandbox.midtrans.com/snap/snap.js"
-          }
-          data-client-key={
-            process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || "SB-Mid-client-xxxx"
-          }
-          strategy="afterInteractive"
-          onLoad={() => {
-            setTimeout(openSnap, 500);
-          }}
-        />
-        <div className="min-h-screen flex items-center justify-center bg-[var(--color-surface)] p-4">
-          <Card className="text-center">
-            <Spinner size="lg" />
-            <p className="mt-4 font-bold">Opening payment gateway...</p>
-            <button
-              onClick={openSnap}
-              className="mt-4 neo-btn bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-6 py-3 font-bold"
-            >
-              Click here if popup doesn&apos;t open
-            </button>
-          </Card>
-        </div>
-      </>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-[var(--color-surface)]">
       <div className="max-w-lg mx-auto px-4 py-16">
-        <a
+        <Link
           href="/"
           className="text-sm font-bold hover:text-[var(--color-secondary)] transition-colors"
         >
-          &larr; Back to Home
-        </a>
+          ← Back to Home
+        </Link>
 
         <Card className="mt-6">
           <h1 className="text-2xl font-black tracking-tight mb-6">Checkout</h1>
@@ -204,16 +149,11 @@ export default function CheckoutPage() {
           {product ? (
             <>
               <div className="neo-card bg-[var(--color-primary)] p-4 mb-6">
-                <p className="font-bold text-sm uppercase tracking-wide">
-                  Product
-                </p>
+                <p className="font-bold text-sm uppercase tracking-wide">Product</p>
                 <p className="text-xl font-black mt-1">{product.name}</p>
-                <p className="text-2xl font-black mt-2">
-                  {formatPrice(product.price)}
-                </p>
+                <p className="text-2xl font-black mt-2">{formatPrice(product.price)}</p>
               </div>
-
-              <form onSubmit={handlePay} className="flex flex-col gap-4">
+<form onSubmit={handlePay} className="flex flex-col gap-4">
                 <Input
                   label="Nama"
                   name="name"
@@ -264,17 +204,15 @@ export default function CheckoutPage() {
 
               <div className="mt-6 flex items-center justify-center gap-2 text-xs text-[var(--color-text-muted)]">
                 <span>🔒</span>
-                <span>Pembayaran aman via Midtrans</span>
+                <span>Pembayaran aman via Xenithpay</span>
               </div>
             </>
           ) : (
             <div className="text-center py-8">
-              <p className="font-bold text-[var(--color-danger)]">
-                Product not found
-              </p>
-              <a href="/" className="text-sm font-bold mt-2 inline-block">
+              <p className="font-bold text-[var(--color-danger)]">Product not found</p>
+              <Link href="/" className="text-sm font-bold mt-2 inline-block">
                 Back to Home
-              </a>
+              </Link>
             </div>
           )}
         </Card>

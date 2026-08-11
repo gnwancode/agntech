@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Product } from "@/types";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
-import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 
 interface ProductCardProps {

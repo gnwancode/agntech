@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createTransaction as createSnapTransaction } from "@/lib/midtrans";
+import { createPaymentLink } from "@/lib/xenithpay";
 import { getProductBySlug, createTransaction } from "@/lib/db";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const PUBLIC_BASE_URL = (
+  process.env.PUBLIC_BASE_URL || "http://localhost:3000"
+).replace(/\/$/, "");
 
 export async function POST(request: NextRequest) {
   try {
@@ -44,38 +48,21 @@ export async function POST(request: NextRequest) {
 
     const orderId = `AGN-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
 
-    // Insert into DB FIRST before creating Midtrans transaction
-    await createTransaction({
-      orderId,
-      productSlug: product.slug,
-      customerName,
-      customerEmail,
-      grossAmount: product.price,
-      status: "pending",
-    });
+    const callbackUrl = `${PUBLIC_BASE_URL}/api/payment/callback`;
+    const redirectUrl = `${PUBLIC_BASE_URL}/payment/success?order_id=${orderId}`;
 
-    const parameter = {
-      transaction_details: {
-        order_id: orderId,
-        gross_amount: product.price,
-      },
-      customer_details: {
-        first_name: customerName,
-        email: customerEmail,
-      },
-      item_details: [
-        {
-          id: product.slug,
-          price: product.price,
-          quantity: 1,
-          name: product.name,
-        },
-      ],
-    };
-
-    let result;
+    let paymentLink;
     try {
-      result = await createSnapTransaction(parameter);
+      paymentLink = await createPaymentLink({
+        amount: product.price,
+        currency: "IDR",
+        referenceCode: orderId,
+        customerReference: customerEmail,
+        customerName,
+        redirectUrl,
+        paymentLinkCallbackUrl: callbackUrl,
+        payinCallbackUrl: callbackUrl,
+      });
     } catch {
       return NextResponse.json(
         { error: "Payment service unavailable. Please try again." },
@@ -83,9 +70,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Insert a pending transaction record so admins can track it.
+    await createTransaction({
+      orderId,
+      productSlug: product.slug,
+      customerName,
+      customerEmail,
+      grossAmount: product.price,
+      status: "pending",
+      providerTransactionId: paymentLink.id,
+    });
+
     return NextResponse.json({
-      token: result.token,
-      redirectUrl: result.redirectUrl,
+      paymentLinkUrl: paymentLink.paymentLinkUrl,
+      paymentLinkId: paymentLink.id,
       orderId,
     });
   } catch (error: unknown) {

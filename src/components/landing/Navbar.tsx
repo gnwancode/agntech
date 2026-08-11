@@ -1,17 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    const theme = document.documentElement.getAttribute("data-theme");
-    setDark(theme === "dark");
-  }, []);
+  const [dark, setDark] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      document.documentElement.getAttribute("data-theme") === "dark"
+  );
 
   const toggleTheme = () => {
     const newTheme = dark ? "light" : "dark";

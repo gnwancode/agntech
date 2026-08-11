@@ -1,43 +1,63 @@
 import { NextRequest, NextResponse } from "next/server";
-import { handleNotification } from "@/lib/midtrans";
-import { updateTransaction } from "@/lib/db";
+import { verifyWebhookSignature, mapStatus } from "@/lib/xenithpay";
+import { getTransactionByOrderId, updateTransaction } from "@/lib/db";
 
-const SUCCESS_STATUSES = ["settlement"];
-const CAPTURE_STATUSES = ["capture"];
-const FAILURE_STATUSES = ["cancel", "deny", "expire", "refund", "partial_refund"];
+interface WebhookData {
+  id?: string;
+  referenceCode?: string;
+  status?: string;
+  paymentChannel?: string;
+  paymentMethod?: string;
+  errorCode?: string;
+}
+
+interface WebhookPayload {
+  schemaVersion?: string;
+  timestamp?: string;
+  eventType?: string;
+  data?: WebhookData;
+}
 
 export async function POST(request: NextRequest) {
+  const rawBody = await request.text();
+  const urlPath = request.nextUrl.pathname;
+  const timestamp = request.headers.get("x-xenith-timestamp") || "";
+  const signature = request.headers.get("x-xenith-signature") || "";
+
+  if (!verifyWebhookSignature(urlPath, rawBody, timestamp, signature)) {
+    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+  }
+
+  let payload: WebhookPayload;
   try {
-    const payload = await request.json();
-    const statusResponse = await handleNotification(payload);
+    payload = JSON.parse(rawBody) as WebhookPayload;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
 
-    const orderId = statusResponse.order_id as string;
-    const transactionStatus = statusResponse.transaction_status as string;
-    const fraudStatus = statusResponse.fraud_status as string;
+  const data = payload.data || {};
+  const referenceCode = data.referenceCode;
+  if (!referenceCode) {
+    return NextResponse.json({ error: "Missing referenceCode" }, { status: 400 });
+  }
 
-    let status: "pending" | "success" | "failure" = "pending";
-
-    if (SUCCESS_STATUSES.includes(transactionStatus)) {
-      status = "success";
-    } else if (CAPTURE_STATUSES.includes(transactionStatus)) {
-      status = fraudStatus === "accept" ? "success" : "pending";
-    } else if (FAILURE_STATUSES.includes(transactionStatus)) {
-      status = "failure";
+  try {
+    const tx = await getTransactionByOrderId(referenceCode);
+    if (!tx) {
+      return NextResponse.json({ received: true });
     }
 
-    await updateTransaction(orderId, {
+    const status = mapStatus(data.status || "");
+    await updateTransaction(referenceCode, {
       status,
-      paymentType: statusResponse.payment_type,
-      transactionStatus,
-      fraudStatus,
+      transactionStatus: data.status,
+      paymentType: data.paymentChannel || data.paymentMethod || tx.payment_type,
+      providerTransactionId: data.id ?? tx.provider_transaction_id,
     });
 
     return NextResponse.json({ received: true });
   } catch (error: unknown) {
-    console.error("Callback error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    console.error("Webhook handling error:", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
