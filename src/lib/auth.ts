@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import crypto from "crypto";
 
 const AUTH_COOKIE = "admin_session";
+const CSRF_COOKIE = "csrf_token";
+const CSRF_HEADER = "x-csrf-token";
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 if (!ADMIN_PASSWORD) {
@@ -28,17 +30,30 @@ function verifySignedToken(signed: string): { valid: boolean; token: string } {
   const token = signed.slice(0, 64);
   const expectedSig = signed.slice(64);
   const actualSig = signPayload(token);
-  return { valid: crypto.timingSafeEqual(Buffer.from(expectedSig), Buffer.from(actualSig)), token };
+  const a = Buffer.from(expectedSig);
+  const b = Buffer.from(actualSig);
+  if (a.length !== b.length) return { valid: false, token: "" };
+  return { valid: crypto.timingSafeEqual(a, b), token };
 }
 
 export async function createSession(): Promise<void> {
   const token = crypto.randomBytes(32).toString("hex");
   const signed = createSignedToken(token);
+  const csrfToken = crypto.randomBytes(32).toString("hex");
+
   const cookieStore = await cookies();
   cookieStore.set(AUTH_COOKIE, signed, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "strict",
+    maxAge: 60 * 60 * 24,
+    path: "/",
+  });
+
+  cookieStore.set(CSRF_COOKIE, csrfToken, {
+    httpOnly: false,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
     maxAge: 60 * 60 * 24,
     path: "/",
   });
@@ -54,9 +69,28 @@ export async function isAuthenticated(): Promise<boolean> {
 export async function destroySession(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(AUTH_COOKIE);
+  cookieStore.delete(CSRF_COOKIE);
+}
+
+export async function verifyCsrf(request: { headers: Headers }): Promise<boolean> {
+  const cookieStore = await cookies();
+  const csrfCookie = cookieStore.get(CSRF_COOKIE);
+  if (!csrfCookie?.value) return false;
+  const headerToken = request.headers.get(CSRF_HEADER);
+  if (!headerToken) return false;
+  const a = Buffer.from(csrfCookie.value);
+  const b = Buffer.from(headerToken);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function hashPassword(pw: string): string {
+  return crypto.createHash("sha256").update(pw).digest("hex");
 }
 
 export function verifyPassword(password: string): boolean {
   if (!ADMIN_PASSWORD) return false;
-  return crypto.timingSafeEqual(Buffer.from(password), Buffer.from(ADMIN_PASSWORD));
+  const a = Buffer.from(hashPassword(password));
+  const b = Buffer.from(hashPassword(ADMIN_PASSWORD));
+  return crypto.timingSafeEqual(a, b);
 }

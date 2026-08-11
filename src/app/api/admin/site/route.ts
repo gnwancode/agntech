@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthenticated } from "@/lib/auth";
+import { isAuthenticated, verifyCsrf } from "@/lib/auth";
 import { getSiteConfig, updateSiteConfig } from "@/lib/db";
 import { SiteConfig } from "@/types";
 
@@ -35,6 +35,9 @@ export async function GET() {
 export async function PUT(request: NextRequest) {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!(await verifyCsrf(request))) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 403 });
   }
 
   const body = await request.json();

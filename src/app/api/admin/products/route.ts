@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthenticated } from "@/lib/auth";
+import { isAuthenticated, verifyCsrf } from "@/lib/auth";
 import { getAllProducts, createProduct, updateProduct, deleteProduct } from "@/lib/db";
 import { Product } from "@/types";
 
@@ -27,6 +27,9 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!(await verifyCsrf(request))) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 403 });
   }
 
   const body = await request.json();
@@ -75,6 +78,9 @@ export async function PUT(request: NextRequest) {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!(await verifyCsrf(request))) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 403 });
+  }
 
   const body = await request.json();
   const { slug, ...updates } = body;
@@ -105,9 +111,18 @@ export async function DELETE(request: NextRequest) {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!(await verifyCsrf(request))) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 403 });
+  }
 
-  const searchParams = request.nextUrl.searchParams;
-  const slug = searchParams.get("slug");
+  let slug: string;
+  try {
+    const body = await request.json();
+    slug = body.slug;
+  } catch {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+  }
+
   if (!slug) {
     return NextResponse.json({ error: "Missing slug" }, { status: 400 });
   }

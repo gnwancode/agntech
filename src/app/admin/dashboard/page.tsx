@@ -11,6 +11,15 @@ import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import { Product, SiteConfig, SocialLink } from "@/types";
 
+function getCsrfToken(): string {
+  const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
+function csrfHeaders(): Record<string, string> {
+  return { "x-csrf-token": getCsrfToken() };
+}
+
 type Tab = "products" | "site" | "transactions";
 
 function exportTransactionsCSV(transactions: Record<string, unknown>[]) {
@@ -111,7 +120,11 @@ export default function AdminDashboard() {
   const handleDelete = async (slug: string) => {
     if (!confirm("Yakin hapus produk ini?")) return;
     try {
-      const res = await fetch(`/api/admin/products?slug=${slug}`, { method: "DELETE" });
+      const res = await fetch("/api/admin/products", {
+        method: "DELETE",
+        headers: { ...csrfHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ slug }),
+      });
       if (res.ok) {
         setProducts(products.filter((p) => p.slug !== slug));
         showToast("Product deleted");
@@ -125,7 +138,7 @@ export default function AdminDashboard() {
     try {
       const res = await fetch("/api/admin/products", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { ...csrfHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ slug, isActive: !isActive }),
       });
       if (res.ok) {
@@ -144,7 +157,7 @@ export default function AdminDashboard() {
       const method = isNew ? "POST" : "PUT";
       const res = await fetch("/api/admin/products", {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: { ...csrfHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
       if (!res.ok) {
@@ -165,7 +178,7 @@ export default function AdminDashboard() {
     try {
       const res = await fetch("/api/admin/site", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { ...csrfHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
       if (res.ok) {
@@ -179,7 +192,10 @@ export default function AdminDashboard() {
   };
 
   const handleLogout = async () => {
-    await fetch("/api/admin/auth", { method: "DELETE" });
+    await fetch("/api/admin/auth", {
+      method: "DELETE",
+      headers: csrfHeaders(),
+    });
     router.push("/admin");
   };
 
@@ -483,6 +499,7 @@ function FileUpload({
 
       const res = await fetch("/api/admin/upload", {
         method: "POST",
+        headers: { "x-csrf-token": getCsrfToken() },
         body: formData,
       });
 
@@ -594,7 +611,7 @@ function ProductForm({
         currentUrl={downloadUrl}
         onUploaded={setDownloadUrl}
         label="Download File (ZIP)"
-        accept=".zip,.rar,.7z,.pdf,.exe"
+        accept=".zip,.rar,.7z,.pdf"
         showToast={showToast}
       />
 

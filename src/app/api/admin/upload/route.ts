@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthenticated } from "@/lib/auth";
+import { isAuthenticated, verifyCsrf } from "@/lib/auth";
 import { uploadFile, deleteFile } from "@/lib/db";
 
 const ALLOWED_BUCKETS = ["product-images", "product-files"];
@@ -8,6 +8,9 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
 export async function POST(request: NextRequest) {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!(await verifyCsrf(request))) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 403 });
   }
 
   const formData = await request.formData();
@@ -49,16 +52,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ url: publicUrl, path: filePath });
   } catch (error: unknown) {
     console.error("Upload error:", error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Upload failed" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Upload failed" }, { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest) {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!(await verifyCsrf(request))) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 403 });
   }
 
   const searchParams = request.nextUrl.searchParams;
@@ -83,9 +86,7 @@ export async function DELETE(request: NextRequest) {
     await deleteFile(bucket, path);
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Delete failed" },
-      { status: 500 }
-    );
+    console.error("Delete error:", error);
+    return NextResponse.json({ error: "Delete failed" }, { status: 500 });
   }
 }
